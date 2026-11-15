@@ -88,9 +88,17 @@ git submodule add -b main https://github.com/yeahcaster/NEW-REPO.git new_folder_
 
 The menu picks it up, and the next release zip includes it.
 
+## Programs that work together
+
+Daily Practice, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Daily Practice's plan for today (key, position, triad strings, chord of the day) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do: it runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+
+## Parked ideas
+
+[`PARKED_IDEAS.txt`](PARKED_IDEAS.txt) lists every idea and feature that's switched off or on hold, for all the programs, with where it lives and how to bring it back.
+
 ## Staying up to date
 
-This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
+This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree on the key of the day (`sync_check.py`), and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
 
 GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
 

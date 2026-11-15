@@ -1,0 +1,51 @@
+PARKED IDEAS
+============
+
+Ideas and features that are switched off or on hold, for every practice program,
+so none of them get lost. Each one says where it lives and how to bring it back.
+When you decide on one, tell Claude (bring it back, or drop it from this list).
+
+Parked drills in the Fretboard Trainer are also listed on its p) Parked screen,
+where you can still run them.
+
+
+FRETBOARD TRAINER
+-----------------
+Circle of Fourths drill                                       parked Nov 15, 2026
+  One position, keys in circle of fourths order, ascending in one key and
+  descending in the next. Its code is still in the program and its section is
+  still in fretboard_drills.txt, with "active = no". To bring it back: delete
+  that line.
+
+A "Today" drill built from Daily Practice                     parked Nov 15, 2026
+  One drill made from today's Daily Practice: the scale of the day in today's
+  position, the chords of the key, the chord of the day, and triads on today's
+  strings. Not built yet. Parked until you've tried 0.5, since it overlaps with
+  Daily Practice itself.
+
+A beep when the answer shows                                  on hold Nov 14, 2026
+  A sound when the answer comes up, or when auto mode moves on, since your eyes
+  are on the guitar. Not built yet.
+
+Clearing stats, and a full best-to-worst list in Stats        on hold Nov 14, 2026
+  You asked for both. They're on hold until you've tried the Stats screen (t)
+  as it is.
+
+CAGED-style positions in Arpeggios in Scales                  offered Nov 14, 2026
+  The 7-note scales (major, natural minor, harmonic minor, melodic minor) use
+  3 notes per string positions, to match Major Scale L4 (3NPS). CAGED-style
+  positions are the other option.
+
+
+DAILY PRACTICE
+--------------
+Shape of the day and Scale method                             in the code, off
+  daily_practice.py already picks a shape (1 to 5) and a scale method (5-shape
+  system or 3NPS) each day, but the two lines that print them are commented out
+  ("inactive, re-enable when ready"). To bring them back: remove the # from
+  those two print lines.
+
+Db major instead of C# major                                  idea Nov 15, 2026
+  On Bb minor days, Major mode shows C# major (7 sharps). Db major (5 flats) is
+  the usual spelling, and it's what the trainer and generator show for the
+  relative major of Bb minor.
