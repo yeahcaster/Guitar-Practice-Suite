@@ -1,0 +1,103 @@
+# Guitar Practice Suite
+
+One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
+
+```
+  Guitar Practice Suite 0.1
+  =========================
+
+  1  Daily Practice         Key of the day, position, triad and chord of the day
+  2  Fretboard Trainer      Flashcards for the guitar neck: drills, review, stats
+  3  Fretboard Generator    Any scale or chord on the neck, with the Modal Chord Chart
+  4  Random Scale Machine   All 12 keys in a random order, no repeats
+
+  q  Quit
+
+  Press a number:
+```
+
+## The programs
+
+Each program is its own repo too, so you can download just the one you want.
+
+| Program | What it does | Its own repo |
+| --- | --- | --- |
+| Daily Practice | A daily scale routine with harmonic context: the key of the day, a position, a triad, the chords of the key and a chord of the day | [Daily-Guitar-Practice](https://github.com/yeahcaster/Daily-Guitar-Practice) |
+| Fretboard Trainer | Flashcards for the guitar neck: a card says what to play, counts down while you find it, then shows the answer on a fretboard diagram | [Fretboard-Trainer](https://github.com/yeahcaster/Fretboard-Trainer) |
+| Fretboard Generator | The fretboardgenerator.com fretboard in the terminal, with the site's wrong notes fixed and a Modal Chord Chart | [Fretboard-Generator](https://github.com/yeahcaster/Fretboard-Generator) |
+| Random Scale Machine | All 12 keys in a random order with no repeats, for running a drill through every key | [Random-Key-Machine](https://github.com/yeahcaster/Random-Key-Machine) |
+
+## Download
+
+**Everything:** download **Guitar-Practice-Suite.zip** from the [newest release](https://github.com/yeahcaster/Guitar-Practice-Suite/releases/latest). It has the launcher and every program, ready to run.
+
+Don't use the green **Code > Download ZIP** button on this page, or the "Source code" files on the release. Each program lives in its own repo (as a git submodule), and GitHub leaves submodules out of those downloads, so you'd get empty program folders.
+
+With git:
+
+```
+git clone --recurse-submodules https://github.com/yeahcaster/Guitar-Practice-Suite
+```
+
+**Just one program:** go to its repo in the table above.
+
+## Running it
+
+Needs Python 3.6 or newer. No other installs.
+
+```
+python launcher.py
+```
+
+On Windows you can double-click `launcher.py`, or run `py launcher.py` in Windows Terminal. Use a real console window (not IDLE): the programs' colors and single-key controls need one.
+
+Press a program's number to run it, and `q` or Esc to quit. With more than 9 programs, you type the number and press Enter.
+
+Every program still runs on its own from its folder, and it runs the same way from the launcher: it starts in its own folder, in its own process, so its settings files end up where they always do. If a program crashes, the launcher says so and waits, so you can read the error. Ctrl+C in a program only stops that program.
+
+## How the menu finds the programs
+
+Every folder next to `launcher.py` that has a `program.json` in it is in the menu. This is the Fretboard Trainer's:
+
+```json
+{
+    "name": "Fretboard Trainer",
+    "description": "Flashcards for the guitar neck: drills, review, stats",
+    "run": "fretboard_trainer.py",
+    "order": 2
+}
+```
+
+| Key | |
+| --- | --- |
+| `name` | What the menu calls it. Required. |
+| `run` | The file to start, inside that folder. Required. A `.py` file runs with the same Python as the launcher. |
+| `description` | One line shown next to the name. Optional. |
+| `order` | Its place in the menu, lowest first. Optional: programs without one go after the numbered ones, A to Z. |
+
+`launcher.py` never needs editing. The menu is built fresh every time it's shown, and if a `program.json` has a typo or points at a file that isn't there, the menu lists that folder under "Left out of the menu" with what's wrong.
+
+### Adding a program to the suite
+
+1. Give the program its own repo, with a `program.json` in it.
+2. In this repo, add it as a submodule, then commit and push:
+
+```
+git submodule add -b main https://github.com/yeahcaster/NEW-REPO.git new_folder_name
+```
+
+The menu picks it up, and the next release zip includes it.
+
+## Staying up to date
+
+This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
+
+GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
+
+## Versions
+
+Each version is a commit in this repo's history. Click a file link to see or download the launcher as it was at that version.
+
+| Version | Date | What changed | File |
+| --- | --- | --- | --- |
+| 0.1 | Nov 15, 2026 | First version: a menu built from each program's program.json, the four programs as submodules, a daily update and a release zip with everything in it | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/98832c67ac75/launcher.py) |
