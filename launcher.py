@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""
+Guitar Practice Suite 0.1
+
+One menu for all of the practice programs. Press a program's number and it runs
+exactly as if you had double-clicked it. When you quit it, you're back at the menu.
+
+How to run (Windows):
+    Double-click launcher.py, or open Windows Terminal in this folder and type:
+        py launcher.py
+
+How it finds the programs:
+    Every folder next to this file that has a program.json in it is a program.
+    To add one, put its folder here with a program.json like this:
+
+        {
+            "name": "Fretboard Trainer",
+            "description": "Flashcards for the guitar neck",
+            "run": "fretboard_trainer.py",
+            "order": 2
+        }
+
+    name    what the menu calls it (required)
+    run     the file to start, inside that folder (required). A .py file runs
+            with the same Python as the launcher.
+    description   one line shown next to the name (optional)
+    order   where it goes in the menu, lowest first (optional). Programs
+            without one go after the numbered ones, A to Z.
+
+    Nothing in this file needs to change when a program is added, renamed or
+    updated. The menu is built fresh every time it's shown.
+
+Every program still runs on its own too. The launcher doesn't change them: it
+starts each one in its own folder, in its own process, so a program's settings
+files land where they always do, and a crash or Ctrl+C in a program only stops
+that program.
+
+GitHub: github.com/yeahcaster/Guitar-Practice-Suite
+No extra installs. Standard Python 3.6 or newer is all it needs.
+"""
+
+from __future__ import print_function
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+VERSION = "0.1"
+SUITE_NAME = "Guitar Practice Suite"
+HERE = os.path.dirname(os.path.abspath(__file__))
+MANIFEST = "program.json"
+
+
+# ---------- Finding the programs ----------
+class Program(object):
+    def __init__(self, folder, name, description, script, order):
+        self.folder = folder
+        self.name = name
+        self.description = description
+        self.script = script
+        self.order = order
+
+
+def read_program(folder):
+    """Read one folder's program.json. Returns (Program, None) or (None, problem)."""
+    path = os.path.join(folder, MANIFEST)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            info = json.load(f)
+    except ValueError as e:
+        return None, "program.json has a typo in it (%s)" % e
+    except (IOError, OSError) as e:
+        return None, "couldn't read program.json (%s)" % e
+    if not isinstance(info, dict):
+        return None, "program.json should be { ... } with a name and a run"
+
+    name = str(info.get("name") or "").strip()
+    run = str(info.get("run") or "").strip()
+    if not name or not run:
+        return None, 'program.json needs a "name" and a "run"'
+    script = os.path.join(folder, run)
+    if not os.path.isfile(script):
+        return None, "%s isn't in that folder" % run
+
+    order = info.get("order")
+    if isinstance(order, bool) or not isinstance(order, (int, float)):
+        order = None
+    description = str(info.get("description") or "").strip()
+    return Program(folder, name, description, script, order), None
+
+
+def find_programs(base=HERE):
+    """Every folder next to this file with a program.json in it, in menu order.
+    Also returns the folders whose program.json couldn't be used, and why,
+    so the menu can say so instead of quietly leaving them out."""
+    programs, problems = [], []
+    try:
+        entries = sorted(os.listdir(base))
+    except OSError:
+        entries = []
+    for entry in entries:
+        folder = os.path.join(base, entry)
+        if entry.startswith(".") or not os.path.isfile(os.path.join(folder, MANIFEST)):
+            continue
+        program, problem = read_program(folder)
+        if program:
+            programs.append(program)
+        else:
+            problems.append((entry, problem))
+    programs.sort(key=lambda p: (p.order is None, p.order or 0, p.name.lower()))
+    return programs, problems
+
+
+# ---------- Screen and keyboard ----------
+def clear_screen():
+    os.system("cls" if os.name == "nt" else "clear")
+
+
+def screen_width():
+    try:
+        import shutil
+        return shutil.get_terminal_size((100, 30)).columns
+    except Exception:
+        return 100
+
+
+def read_key():
+    """Wait for a single keypress and return it (no Enter needed)."""
+    if os.name == "nt":
+        import msvcrt
+        ch = msvcrt.getwch()
+        if ch in ("\x00", "\xe0"):     # arrow/function keys arrive in two parts; ignore them
+            msvcrt.getwch()
+            return ""
+        return ch
+    import select
+    import termios
+    import tty
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setraw(fd)
+        ch = os.read(fd, 1).decode("utf-8", "ignore")
+        if ch == "\x1b":                # an arrow key sends Esc plus more: ignore those
+            extra = False
+            while select.select([fd], [], [], 0.03)[0]:
+                os.read(fd, 8)
+                extra = True
+            if extra:
+                return ""
+        return ch
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
+def ask(prompt):
+    """Typed answer, for windows that can't read single keys (like IDLE)."""
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return "q"
+
+
+# ---------- The menu ----------
+def show_menu(programs, problems, single_keys):
+    clear_screen()
+    width = screen_width()
+    print()
+    title = "%s %s" % (SUITE_NAME, VERSION)
+    print("  " + title)
+    print("  " + "=" * len(title))
+    print()
+    if not programs:
+        print("  No programs found. Each program needs its own folder next to")
+        print("  launcher.py, with a program.json in it (see the top of launcher.py).")
+    number_width = len(str(len(programs)))
+    name_width = max([len(p.name) for p in programs] + [0])
+    for i, p in enumerate(programs, 1):
+        line = "  %*d  %-*s" % (number_width, i, name_width, p.name)
+        if p.description:
+            line += "   " + p.description
+        if len(line) > width - 1:
+            line = line[:width - 4] + "..."
+        print(line)
+    print()
+    print("  %*s  Quit" % (number_width, "q"))
+    if problems:
+        print()
+        print("  Left out of the menu:")
+        for folder, problem in problems:
+            print("    %s: %s" % (folder, problem))
+    print()
+    if single_keys:
+        print("  Press a number: ", end="", flush=True)
+
+
+def pick(programs, single_keys):
+    """Returns the chosen Program, "quit", or None (redraw the menu)."""
+    if single_keys:
+        ch = read_key()
+        if ch in ("q", "Q", "\x1b", "\x03"):      # q, Esc, Ctrl+C
+            return "quit"
+        text = ch
+    else:
+        text = ask("  Type a number and press Enter (q to quit): ")
+        if text.lower() in ("q", "quit", "exit"):
+            return "quit"
+    if text.isdigit() and 1 <= int(text) <= len(programs):
+        return programs[int(text) - 1]
+    return None
+
+
+def run_program(program):
+    """Start the program in its own folder and wait for it to finish."""
+    clear_screen()
+    if program.script.lower().endswith((".py", ".pyw")):
+        command = [sys.executable, program.script]
+    else:
+        command = [program.script]
+    try:
+        process = subprocess.Popen(command, cwd=program.folder)
+    except OSError as e:
+        print("Couldn't start %s: %s" % (program.name, e))
+        ask("\nPress Enter to go back to the menu ")
+        return
+
+    # Ctrl+C reaches the launcher as well as the program. While the program
+    # runs, the launcher only notes it, so the program decides what Ctrl+C does.
+    ctrl_c = []
+
+    def note_ctrl_c(signum, frame):
+        ctrl_c.append(True)
+
+    old_handler = signal.signal(signal.SIGINT, note_ctrl_c)
+    try:
+        code = process.wait()
+        time.sleep(0.1)     # lets a Ctrl+C that arrived during the wait land here
+    finally:
+        signal.signal(signal.SIGINT, old_handler)
+
+    if code != 0 and not ctrl_c:
+        print()
+        print("%s ended with an error (exit code %s). Anything it printed is above." % (program.name, code))
+        ask("Press Enter to go back to the menu ")
+
+
+def main():
+    interactive = sys.stdin.isatty() and sys.stdout.isatty()
+    while True:
+        programs, problems = find_programs()
+        # Up to 9 programs: one keypress. More than that: type the number and Enter.
+        single_keys = interactive and len(programs) <= 9
+        show_menu(programs, problems, single_keys)
+        try:
+            choice = pick(programs, single_keys)
+        except KeyboardInterrupt:
+            choice = "quit"
+        if choice == "quit":
+            break
+        if choice is not None:
+            try:
+                run_program(choice)
+            except KeyboardInterrupt:
+                pass        # a stray Ctrl+C from the program: back to the menu
+    clear_screen()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        try:
+            input("\nSomething went wrong (details above). Press Enter to close.")
+        except Exception:
+            pass

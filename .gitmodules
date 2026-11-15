@@ -1,0 +1,16 @@
+[submodule "daily_practice"]
+	path = daily_practice
+	url = https://github.com/yeahcaster/Daily-Guitar-Practice.git
+	branch = main
+[submodule "fretboard_trainer"]
+	path = fretboard_trainer
+	url = https://github.com/yeahcaster/Fretboard-Trainer.git
+	branch = main
+[submodule "fretboard_generator"]
+	path = fretboard_generator
+	url = https://github.com/yeahcaster/Fretboard-Generator.git
+	branch = main
+[submodule "random_scale_machine"]
+	path = random_scale_machine
+	url = https://github.com/yeahcaster/Random-Key-Machine.git
+	branch = main
