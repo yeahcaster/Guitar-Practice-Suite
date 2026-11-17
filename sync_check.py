@@ -4,7 +4,8 @@ Guitar Practice Suite: sync check
 
 Daily Practice, Fretboard Trainer and Fretboard Generator each work out "today"
 on their own (the key of the day, the position, the triad strings and the chord
-of the day), so each one still runs by itself. They only agree because they use
+of the day, built on the same note in all 3 of Daily Practice's modes), so each
+one still runs by itself. They only agree because they use
 the same start date and the same lists. This checks that they still do.
 
 It reads the programs' code without running them. On GitHub it runs before every
@@ -80,6 +81,7 @@ def main():
         "positions": d_main.get("fret_positions"),
         "triad string sets": [tuple(x) for x in d_main.get("string_sets") or []],
         "chords per key": len(d_top.get("major_sevenths") or []),
+        "Major mode chord of the day shift": d_top.get("MAJOR_CHORD_SHIFT"),
     }
     trainer_top = assignments(load(TRAINER))
     trainer = {
@@ -88,6 +90,7 @@ def main():
         "positions": trainer_top.get("DAILY_POSITIONS"),
         "triad string sets": [tuple(x) for x in trainer_top.get("DAILY_STRING_SETS") or []],
         "chords per key": trainer_top.get("DAILY_CHORDS"),
+        "Major mode chord of the day shift": trainer_top.get("DAILY_MAJOR_CHORD_SHIFT"),
     }
     gen_top = assignments(load(GENERATOR))
     generator = {"start date": gen_top.get("DAILY_START"), "keys": gen_top.get("DAILY_KEYS")}

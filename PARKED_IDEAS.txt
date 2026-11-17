@@ -29,7 +29,8 @@ A beep when the answer shows                                  on hold Nov 14, 20
 
 Clearing stats, and a full best-to-worst list in Stats        on hold Nov 14, 2026
   You asked for both. They're on hold until you've tried the Stats screen (t)
-  as it is.
+  as it is. Since 0.6 Stats lists your weak spots worst first (the top 10, the
+  ones Review drills), which covers part of the list.
 
 CAGED-style positions in Arpeggios in Scales                  offered Nov 14, 2026
   The 7-note scales (major, natural minor, harmonic minor, melodic minor) use
@@ -48,4 +49,7 @@ Shape of the day and Scale method                             in the code, off
 Db major instead of C# major                                  idea Nov 15, 2026
   On Bb minor days, Major mode shows C# major (7 sharps). Db major (5 flats) is
   the usual spelling, and it's what the trainer and generator show for the
-  relative major of Bb minor.
+  relative major of Bb minor. Since Nov 16 the chord of the day is built on the
+  same note in all 3 modes, so on those days it shows the spelling gap too:
+  Major mode spells it with sharps (like F#maj7) where the minor modes and the
+  trainer use flats (Gbmaj7).

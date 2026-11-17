@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Guitar Practice Suite 0.1
+Guitar Practice Suite 0.2
 
 One menu for all of the practice programs. Press a program's number and it runs
 exactly as if you had double-clicked it. When you quit it, you're back at the menu.
@@ -35,6 +35,12 @@ starts each one in its own folder, in its own process, so a program's settings
 files land where they always do, and a crash or Ctrl+C in a program only stops
 that program.
 
+Keys, the same in every program of the suite:
+    A letter, or a number in a list of 9 or fewer, acts the moment you press it.
+    q or Esc goes back, or quits.
+    Enter only finishes something you typed (a number above 9, a fret, a chord name).
+    On a screen you just read, any key goes on.
+
 GitHub: github.com/yeahcaster/Guitar-Practice-Suite
 No extra installs. Standard Python 3.6 or newer is all it needs.
 """
@@ -48,7 +54,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.1"
+VERSION = "0.2"
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = "program.json"
@@ -164,6 +170,19 @@ def ask(prompt):
         return "q"
 
 
+def any_key(prompt):
+    """A message to read: any key goes on (Enter in windows that can't read single keys)."""
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        print(prompt.replace("ENTER", "any key"), end="", flush=True)
+        try:
+            read_key()
+        except KeyboardInterrupt:
+            pass
+        print()
+    else:
+        ask(prompt.replace("ENTER", "Enter"))
+
+
 # ---------- The menu ----------
 def show_menu(programs, problems, single_keys):
     clear_screen()
@@ -224,7 +243,7 @@ def run_program(program):
         process = subprocess.Popen(command, cwd=program.folder)
     except OSError as e:
         print("Couldn't start %s: %s" % (program.name, e))
-        ask("\nPress Enter to go back to the menu ")
+        any_key("\nPress ENTER to go back to the menu ")
         return
 
     # Ctrl+C reaches the launcher as well as the program. While the program
@@ -244,7 +263,7 @@ def run_program(program):
     if code != 0 and not ctrl_c:
         print()
         print("%s ended with an error (exit code %s). Anything it printed is above." % (program.name, code))
-        ask("Press Enter to go back to the menu ")
+        any_key("Press ENTER to go back to the menu ")
 
 
 def main():
