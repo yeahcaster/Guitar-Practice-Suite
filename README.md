@@ -3,7 +3,7 @@
 One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
 
 ```
-  Guitar Practice Suite 0.1
+  Guitar Practice Suite 0.2
   =========================
 
   1  Daily Practice         Key of the day, position, triad and chord of the day
@@ -53,6 +53,10 @@ On Windows you can double-click `launcher.py`, or run `py launcher.py` in Window
 
 Press a program's number to run it, and `q` or Esc to quit. With more than 9 programs, you type the number and press Enter.
 
+### Keys in every program
+
+The same rules in every program of the suite: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `q` or Esc goes back or quits, Enter only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read.
+
 Every program still runs on its own from its folder, and it runs the same way from the launcher: it starts in its own folder, in its own process, so its settings files end up where they always do. If a program crashes, the launcher says so and waits, so you can read the error. Ctrl+C in a program only stops that program.
 
 ## How the menu finds the programs
@@ -90,7 +94,7 @@ The menu picks it up, and the next release zip includes it.
 
 ## Programs that work together
 
-Daily Practice, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Daily Practice's plan for today (key, position, triad strings, chord of the day) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do: it runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+Daily Practice, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Daily Practice's plan for today (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Daily Practice's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th). They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do: it runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
 ## Parked ideas
 
@@ -108,4 +112,5 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 0.2 | Nov 16, 2026 | Any key after a program error; the same keys in every program; sync check covers the chord of the day | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c3e83f8fa820/launcher.py) |
 | 0.1 | Nov 15, 2026 | First version: a menu built from each program's program.json, the four programs as submodules, a daily update and a release zip with everything in it | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/98832c67ac75/launcher.py) |
