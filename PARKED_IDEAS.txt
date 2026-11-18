@@ -36,6 +36,18 @@ Metronome, the next steps                                     next, Nov 17, 2026
   trainer (up a few bpm every so many cards or bars), a count-in before the
   first card, and sound on a Mac. Not built yet.
 
+Cards in time with the metronome                         proposed Nov 17, 2026
+  In auto mode with the metronome on, cards turn on beat 1 and the countdowns
+  are counted in bars, so you can hear when the next card comes. Claude laid
+  out how it could work and what could go wrong (Nov 17 chat); waiting for you
+  to pick how the card change should sound. Not built yet.
+
+Pick my drills for me, and graduating from a drill        discussing Nov 17, 2026
+  A menu choice where the program picks what to drill today (worst cards first,
+  across drills, skipping drills you've graduated from), and a way to mark a
+  drill as graduated (it stays in the menu, marked). Talking it through first.
+  Not built yet.
+
 A beep when the answer shows                                  on hold Nov 14, 2026
   A sound when the answer comes up, or when auto mode moves on, since your eyes
   are on the guitar. Not built yet. The metronome's sound (1.0) makes this an
