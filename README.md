@@ -7,7 +7,7 @@ One menu for all of the guitar practice programs. Press a program's number and i
   =========================
 
   1  Today's Plan           What you're working on today: key, position, triads, chord of the day
-  2  Fretboard Trainer      Flashcards for the guitar neck: drills, review, stats
+  2  Fretboard Trainer      Flashcards for the guitar neck: drills, review, stats, metronome
   3  Fretboard Generator    Any scale or chord on the neck, with the Modal Chord Chart
   4  Random Key Machine     All 12 keys in a random order, no repeats
 

@@ -29,9 +29,17 @@ A "Today" drill built from Today's Plan                       parked Nov 15, 202
   strings. Not built yet. Parked until you've tried 0.5, since it overlaps with
   Today's Plan itself.
 
+Metronome, the next steps                                     next, Nov 17, 2026
+  1.0 has the metronome itself (b, tempo, tap, beat, volume, each drill keeps
+  its tempo) and a click in the Changes player. Still to come, from the plan:
+  card timing in bars instead of seconds (think 2 bars, reveal 2 bars), a speed
+  trainer (up a few bpm every so many cards or bars), a count-in before the
+  first card, and sound on a Mac. Not built yet.
+
 A beep when the answer shows                                  on hold Nov 14, 2026
   A sound when the answer comes up, or when auto mode moves on, since your eyes
-  are on the guitar. Not built yet.
+  are on the guitar. Not built yet. The metronome's sound (1.0) makes this an
+  easy one now.
 
 Clearing stats, and a full best-to-worst list in Stats        on hold Nov 14, 2026
   You asked for both. They're on hold until you've tried the Stats screen (t)
