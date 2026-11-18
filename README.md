@@ -66,7 +66,7 @@ Every folder next to `launcher.py` that has a `program.json` in it is in the men
 ```json
 {
     "name": "Fretboard Trainer",
-    "description": "Flashcards for the guitar neck: drills, review, stats",
+    "description": "Flashcards for the guitar neck: drills, review, stats, metronome",
     "run": "fretboard_trainer.py",
     "order": 2
 }
