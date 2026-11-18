@@ -12,7 +12,7 @@ where you can still run them.
 FRETBOARD TRAINER
 -----------------
 Pentatonics L2 (Chain Exercise, Key of the Day)               parked Nov 17, 2026
-  Whole-neck map of today's key: the minor pentatonic of Daily Practice's key
+  Whole-neck map of today's key: the minor pentatonic of Today's Plan's key
   and the major pentatonic of its relative major. Its section is still in
   fretboard_drills.txt, with "active = no", and p) Parked still runs it. To
   bring it back: delete that line.
@@ -23,11 +23,11 @@ Circle of Fourths drill                                       parked Nov 15, 202
   still in fretboard_drills.txt, with "active = no". To bring it back: delete
   that line.
 
-A "Today" drill built from Daily Practice                     parked Nov 15, 2026
-  One drill made from today's Daily Practice: the scale of the day in today's
+A "Today" drill built from Today's Plan                       parked Nov 15, 2026
+  One drill made from Today's Plan: the scale of the day in today's
   position, the chords of the key, the chord of the day, and triads on today's
   strings. Not built yet. Parked until you've tried 0.5, since it overlaps with
-  Daily Practice itself.
+  Today's Plan itself.
 
 A beep when the answer shows                                  on hold Nov 14, 2026
   A sound when the answer comes up, or when auto mode moves on, since your eyes
@@ -44,10 +44,10 @@ CAGED-style positions in Arpeggios in Scales                  offered Nov 14, 20
   positions are the other option.
 
 
-DAILY PRACTICE
---------------
+TODAY'S PLAN (was Daily Practice)
+---------------------------------
 Shape of the day and Scale method                             in the code, off
-  daily_practice.py already picks a shape (1 to 5) and a scale method (5-shape
+  todays_plan.py already picks a shape (1 to 5) and a scale method (5-shape
   system or 3NPS) each day, but the two lines that print them are commented out
   ("inactive, re-enable when ready"). To bring them back: remove the # from
   those two print lines.

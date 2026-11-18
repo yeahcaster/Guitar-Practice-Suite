@@ -2,9 +2,9 @@
 """
 Guitar Practice Suite: sync check
 
-Daily Practice, Fretboard Trainer and Fretboard Generator each work out "today"
+Today's Plan, Fretboard Trainer and Fretboard Generator each work out "today"
 on their own (the key of the day, the position, the triad strings and the chord
-of the day, built on the same note in all 3 of Daily Practice's modes), so each
+of the day, built on the same note in all 3 of Today's Plan's modes), so each
 one still runs by itself. They only agree because they use
 the same start date and the same lists. This checks that they still do.
 
@@ -23,7 +23,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DAILY = os.path.join(HERE, "daily_practice", "daily_practice.py")
+DAILY = os.path.join(HERE, "todays_plan", "todays_plan.py")
 TRAINER = os.path.join(HERE, "fretboard_trainer", "fretboard_trainer.py")
 GENERATOR = os.path.join(HERE, "fretboard_generator", "fretboard_generator.py")
 
@@ -98,26 +98,26 @@ def main():
     for label, other in (("Fretboard Trainer", trainer), ("Fretboard Generator", generator)):
         for k, v in other.items():
             if v != daily[k]:
-                problems.append("%s's %s don't match Daily Practice's:\n      Daily Practice: %r\n      %s: %r"
+                problems.append("%s's %s don't match Today's Plan's:\n      Today's Plan: %r\n      %s: %r"
                                 % (label, k, daily[k], label, v))
 
     # Major mode: the trainer and generator use the key 3 half steps above the
-    # minor key. Daily Practice spells it out key by key; check it's the same notes.
+    # minor key. Today's Plan spells it out key by key; check it's the same notes.
     rel = d_top.get("relative_major_key") or {}
     for minor in daily["keys"] or []:
         if minor not in rel:
-            problems.append("Daily Practice has no relative major for %s." % minor)
+            problems.append("Today's Plan has no relative major for %s." % minor)
         elif pitch_class(rel[minor]) != (pitch_class(minor) + 3) % 12:
-            problems.append("Daily Practice's relative major of %s is %s, not 3 half steps up."
+            problems.append("Today's Plan's relative major of %s is %s, not 3 half steps up."
                             % (minor, rel[minor]))
 
     if problems:
-        print("The programs don't agree on Daily Practice's plan:\n")
+        print("The programs don't agree on Today's Plan's plan:\n")
         for p in problems:
             print("  - " + p)
         return 1
     day = (datetime.date.today() - daily["start date"]).days
-    print("Daily Practice, Fretboard Trainer and Fretboard Generator agree.")
+    print("Today's Plan, Fretboard Trainer and Fretboard Generator agree.")
     print("Today: %s minor, position %s fret, triads on %s." % (
         daily["keys"][day % len(daily["keys"])], daily["positions"][day % len(daily["positions"])],
         daily["triad string sets"][day % len(daily["triad string sets"])][0]))
