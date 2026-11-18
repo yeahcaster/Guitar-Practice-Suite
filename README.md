@@ -3,13 +3,13 @@
 One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
 
 ```
-  Guitar Practice Suite 0.3
+  Guitar Practice Suite 0.4
   =========================
 
-  1  Daily Practice         Key of the day, position, triad and chord of the day
+  1  Today's Plan           What you're working on today: key, position, triads, chord of the day
   2  Fretboard Trainer      Flashcards for the guitar neck: drills, review, stats
   3  Fretboard Generator    Any scale or chord on the neck, with the Modal Chord Chart
-  4  Random Scale Machine   All 12 keys in a random order, no repeats
+  4  Random Key Machine     All 12 keys in a random order, no repeats
 
   q  Quit
 
@@ -22,10 +22,10 @@ Each program is its own repo too, so you can download just the one you want.
 
 | Program | What it does | Its own repo |
 | --- | --- | --- |
-| Daily Practice | A daily scale routine with harmonic context: the key of the day, a position, a triad, the chords of the key and a chord of the day | [Daily-Guitar-Practice](https://github.com/yeahcaster/Daily-Guitar-Practice) |
+| Today's Plan | What you're working on today, with harmonic context: the key of the day, a position, a triad, the chords of the key and a chord of the day | [Todays-Plan](https://github.com/yeahcaster/Todays-Plan) |
 | Fretboard Trainer | Flashcards for the guitar neck: a card says what to play, counts down while you find it, then shows the answer on a fretboard diagram | [Fretboard-Trainer](https://github.com/yeahcaster/Fretboard-Trainer) |
 | Fretboard Generator | The fretboardgenerator.com fretboard in the terminal, with the site's wrong notes fixed and a Modal Chord Chart | [Fretboard-Generator](https://github.com/yeahcaster/Fretboard-Generator) |
-| Random Scale Machine | All 12 keys in a random order with no repeats, for running a drill through every key | [Random-Key-Machine](https://github.com/yeahcaster/Random-Key-Machine) |
+| Random Key Machine | All 12 keys in a random order with no repeats, for running a drill through every key | [Random-Key-Machine](https://github.com/yeahcaster/Random-Key-Machine) |
 
 ## Download
 
@@ -94,7 +94,7 @@ The menu picks it up, and the next release zip includes it.
 
 ## Programs that work together
 
-Daily Practice, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Daily Practice's plan for today (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Daily Practice's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th). They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do: it runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+Today's Plan, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Today's Plan's plan for today (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Today's Plan's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th). They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do: it runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
 ## Parked ideas
 
@@ -112,6 +112,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 0.4 | Nov 17, 2026 | Today's Plan (was Daily Practice) and Random Key Machine (was Random Scale Machine): new folder and file names | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c1616dfb7a15/launcher.py) |
 | 0.3 | Nov 17, 2026 | Q in any program closes the launcher too: a program that ends with exit code 20 sends you straight back to the terminal | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/47f27ea2531f/launcher.py) |
 | 0.2 | Nov 16, 2026 | Any key after a program error; the same keys in every program; sync check covers the chord of the day | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c3e83f8fa820/launcher.py) |
 | 0.1 | Nov 15, 2026 | First version: a menu built from each program's program.json, the four programs as submodules, a daily update and a release zip with everything in it | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/98832c67ac75/launcher.py) |
