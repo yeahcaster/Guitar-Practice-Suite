@@ -94,7 +94,7 @@ The menu picks it up, and the next release zip includes it.
 
 ## Programs that work together
 
-Today's Plan, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Today's Plan's plan for today (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Today's Plan's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th). They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do: it runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+Today's Plan, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Today's Plan's plan for today (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Today's Plan's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th). They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do. It also checks version numbers: a program's version in its code (the one it shows on screen) has to be the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
 ## Parked ideas
 
@@ -112,6 +112,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 0.5 | Nov 18, 2026 | The sync check also checks that each program's version matches its README | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/f99dc8746845/launcher.py) |
 | 0.4 | Nov 17, 2026 | Today's Plan (was Daily Practice) and Random Key Machine (was Random Scale Machine): new folder and file names | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c1616dfb7a15/launcher.py) |
 | 0.3 | Nov 17, 2026 | Q in any program closes the launcher too: a program that ends with exit code 20 sends you straight back to the terminal | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/47f27ea2531f/launcher.py) |
 | 0.2 | Nov 16, 2026 | Any key after a program error; the same keys in every program; sync check covers the chord of the day | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c3e83f8fa820/launcher.py) |
