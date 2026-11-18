@@ -11,6 +11,12 @@ where you can still run them.
 
 FRETBOARD TRAINER
 -----------------
+Pentatonics L2 (Chain Exercise, Key of the Day)               parked Nov 17, 2026
+  Whole-neck map of today's key: the minor pentatonic of Daily Practice's key
+  and the major pentatonic of its relative major. Its section is still in
+  fretboard_drills.txt, with "active = no", and p) Parked still runs it. To
+  bring it back: delete that line.
+
 Circle of Fourths drill                                       parked Nov 15, 2026
   One position, keys in circle of fourths order, ascending in one key and
   descending in the next. Its code is still in the program and its section is

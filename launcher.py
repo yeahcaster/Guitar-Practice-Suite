@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Guitar Practice Suite 0.2
+Guitar Practice Suite 0.3
 
 One menu for all of the practice programs. Press a program's number and it runs
 exactly as if you had double-clicked it. When you quit it, you're back at the menu.
@@ -38,6 +38,7 @@ that program.
 Keys, the same in every program of the suite:
     A letter, or a number in a list of 9 or fewer, acts the moment you press it.
     q or Esc goes back, or quits.
+    Q (Shift+q) quits to the terminal from any screen, launcher included.
     Enter only finishes something you typed (a number above 9, a fret, a chord name).
     On a screen you just read, any key goes on.
 
@@ -54,7 +55,8 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.2"
+VERSION = "0.3"
+QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = "program.json"
@@ -220,7 +222,7 @@ def pick(programs, single_keys):
     """Returns the chosen Program, "quit", or None (redraw the menu)."""
     if single_keys:
         ch = read_key()
-        if ch in ("q", "Q", "\x1b", "\x03"):      # q, Esc, Ctrl+C
+        if ch in ("q", "Q", "\x1b", "\x03"):      # q, Q, Esc, Ctrl+C
             return "quit"
         text = ch
     else:
@@ -260,6 +262,8 @@ def run_program(program):
     finally:
         signal.signal(signal.SIGINT, old_handler)
 
+    if code == QUIT_ALL_CODE:
+        return "quit"          # Q in the program: straight out to the terminal
     if code != 0 and not ctrl_c:
         print()
         print("%s ended with an error (exit code %s). Anything it printed is above." % (program.name, code))
@@ -281,7 +285,8 @@ def main():
             break
         if choice is not None:
             try:
-                run_program(choice)
+                if run_program(choice) == "quit":
+                    break
             except KeyboardInterrupt:
                 pass        # a stray Ctrl+C from the program: back to the menu
     clear_screen()
