@@ -3,7 +3,7 @@
 One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
 
 ```
-  Guitar Practice Suite 0.2
+  Guitar Practice Suite 0.3
   =========================
 
   1  Daily Practice         Key of the day, position, triad and chord of the day
@@ -55,7 +55,7 @@ Press a program's number to run it, and `q` or Esc to quit. With more than 9 pro
 
 ### Keys in every program
 
-The same rules in every program of the suite: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `q` or Esc goes back or quits, Enter only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read.
+The same rules in every program of the suite: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `q` or Esc goes back or quits, `Q` (Shift+q) quits to the terminal from any screen (inside a program it closes the launcher too), Enter only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read.
 
 Every program still runs on its own from its folder, and it runs the same way from the launcher: it starts in its own folder, in its own process, so its settings files end up where they always do. If a program crashes, the launcher says so and waits, so you can read the error. Ctrl+C in a program only stops that program.
 
@@ -112,5 +112,6 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 0.3 | Nov 17, 2026 | Q in any program closes the launcher too: a program that ends with exit code 20 sends you straight back to the terminal | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/47f27ea2531f/launcher.py) |
 | 0.2 | Nov 16, 2026 | Any key after a program error; the same keys in every program; sync check covers the chord of the day | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c3e83f8fa820/launcher.py) |
 | 0.1 | Nov 15, 2026 | First version: a menu built from each program's program.json, the four programs as submodules, a daily update and a release zip with everything in it | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/98832c67ac75/launcher.py) |
