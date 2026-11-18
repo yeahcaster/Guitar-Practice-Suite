@@ -8,6 +8,10 @@ of the day, built on the same note in all 3 of Today's Plan's modes), so each
 one still runs by itself. They only agree because they use
 the same start date and the same lists. This checks that they still do.
 
+It also checks version numbers: a program with a VERSION in its code (the one it
+shows on screen) must have that version as the top row of its README's version
+table, and the first lines of the code must not name a different one.
+
 It reads the programs' code without running them. On GitHub it runs before every
 download zip is built; if the programs disagree, the run fails and GitHub emails
 you. You can run it yourself too:
@@ -19,7 +23,9 @@ Exit code 0 = they agree, 1 = they don't (the differences are printed).
 
 import ast
 import datetime
+import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,8 +71,54 @@ def load(path):
         return ast.parse(fh.read(), path)
 
 
+def readme_version(path):
+    """The top row of the README's version table (the row after | Version | ...)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return None
+    for i, line in enumerate(lines):
+        if re.match(r"\|\s*Version\s*\|", line):
+            for row in lines[i + 1:]:
+                cells = [c.strip() for c in row.strip().strip("|").split("|")]
+                if cells and re.match(r"^\d", cells[0]):
+                    return cells[0]
+    return None
+
+
+def version_problems():
+    """Each program's VERSION against its README, and its first lines."""
+    out = []
+    progs = [("Guitar Practice Suite", os.path.join(HERE, "launcher.py"), os.path.join(HERE, "README.md"))]
+    for folder in sorted(os.listdir(HERE)):
+        pj = os.path.join(HERE, folder, "program.json")
+        if os.path.exists(pj):
+            with open(pj, encoding="utf-8") as fh:
+                info = json.load(fh)
+            progs.append((info.get("name", folder), os.path.join(HERE, folder, info.get("run", "")),
+                          os.path.join(HERE, folder, "README.md")))
+    for name, code, readme in progs:
+        if not os.path.exists(code):
+            continue
+        with open(code, encoding="utf-8") as fh:
+            text = fh.read()
+        ver = assignments(ast.parse(text, code)).get("VERSION")
+        if ver is None:
+            continue                     # no version in the code: the README is the only place
+        top = readme_version(readme)
+        if top != ver:
+            out.append("%s's code says version %s, its README's version table starts at %s."
+                       % (name, ver, top))
+        for m in re.finditer(r"%s (\d+(?:\.\d+)*)" % re.escape(name), "\n".join(text.splitlines()[:8]),
+                             re.IGNORECASE):
+            if m.group(1) != ver:
+                out.append("%s's first lines say version %s, but VERSION is %s." % (name, m.group(1), ver))
+    return out
+
+
 def main():
-    problems = []
+    problems = version_problems()
     for path in (DAILY, TRAINER, GENERATOR):
         if not os.path.exists(path):
             print("Can't find %s" % os.path.relpath(path, HERE))
@@ -112,12 +164,12 @@ def main():
                             % (minor, rel[minor]))
 
     if problems:
-        print("The programs don't agree on Today's Plan's plan:\n")
+        print("The programs don't agree:\n")
         for p in problems:
             print("  - " + p)
         return 1
     day = (datetime.date.today() - daily["start date"]).days
-    print("Today's Plan, Fretboard Trainer and Fretboard Generator agree.")
+    print("Today's Plan, Fretboard Trainer and Fretboard Generator agree, and the version numbers match.")
     print("Today: %s minor, position %s fret, triads on %s." % (
         daily["keys"][day % len(daily["keys"])], daily["positions"][day % len(daily["positions"])],
         daily["triad string sets"][day % len(daily["triad string sets"])][0]))

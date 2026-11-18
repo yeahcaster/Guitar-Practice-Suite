@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Guitar Practice Suite 0.4
+Guitar Practice Suite (the version is VERSION, below)
 
 One menu for all of the practice programs. Press a program's number and it runs
 exactly as if you had double-clicked it. When you quit it, you're back at the menu.
@@ -55,7 +55,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.4"
+VERSION = "0.5"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
