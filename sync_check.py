@@ -9,8 +9,9 @@ one still runs by itself. They only agree because they use
 the same start date and the same lists. This checks that they still do.
 
 It also checks version numbers: a program with a VERSION in its code (the one it
-shows on screen) must have that version as the top row of its README's version
-table, and the first lines of the code must not name a different one.
+shows on screen) must have that version at the top of its README's version list
+(README.md on GitHub, or a README.txt with a VERSIONS list), and the first lines
+of the code must not name a different one.
 
 It reads the programs' code without running them. On GitHub it runs before every
 download zip is built; if the programs disagree, the run fails and GitHub emails
@@ -71,33 +72,41 @@ def load(path):
         return ast.parse(fh.read(), path)
 
 
-def readme_version(path):
-    """The top row of the README's version table (the row after | Version | ...)."""
-    try:
-        with open(path, encoding="utf-8") as fh:
-            lines = fh.read().splitlines()
-    except OSError:
-        return None
-    for i, line in enumerate(lines):
-        if re.match(r"\|\s*Version\s*\|", line):
-            for row in lines[i + 1:]:
-                cells = [c.strip() for c in row.strip().strip("|").split("|")]
-                if cells and re.match(r"^\d", cells[0]):
-                    return cells[0]
+def readme_version(folder):
+    """The newest version in the folder's README: the top row of README.md's version
+    table (the row after | Version | ...), or the first line under VERSIONS in a
+    README.txt. None when there's no README or it has no version list."""
+    for name in ("README.md", "README.txt"):
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                lines = fh.read().splitlines()
+        except OSError:
+            continue
+        for i, line in enumerate(lines):
+            if re.match(r"\|\s*Version\s*\|", line):
+                for row in lines[i + 1:]:
+                    cells = [c.strip() for c in row.strip().strip("|").split("|")]
+                    if cells and re.match(r"^\d", cells[0]):
+                        return cells[0]
+            if line.strip() == "VERSIONS":
+                for row in lines[i + 1:]:
+                    m = re.match(r"^\s+(\d+(?:\.\d+)*)\s{2,}", row)
+                    if m:
+                        return m.group(1)
     return None
 
 
 def version_problems():
     """Each program's VERSION against its README, and its first lines."""
     out = []
-    progs = [("Guitar Practice Suite", os.path.join(HERE, "launcher.py"), os.path.join(HERE, "README.md"))]
+    progs = [("Guitar Practice Suite", os.path.join(HERE, "launcher.py"), HERE)]
     for folder in sorted(os.listdir(HERE)):
         pj = os.path.join(HERE, folder, "program.json")
         if os.path.exists(pj):
             with open(pj, encoding="utf-8") as fh:
                 info = json.load(fh)
             progs.append((info.get("name", folder), os.path.join(HERE, folder, info.get("run", "")),
-                          os.path.join(HERE, folder, "README.md")))
+                          os.path.join(HERE, folder)))
     for name, code, readme in progs:
         if not os.path.exists(code):
             continue
@@ -107,7 +116,7 @@ def version_problems():
         if ver is None:
             continue                     # no version in the code: the README is the only place
         top = readme_version(readme)
-        if top != ver:
+        if top is not None and top != ver:
             out.append("%s's code says version %s, its README's version table starts at %s."
                        % (name, ver, top))
         for m in re.finditer(r"%s (\d+(?:\.\d+)*)" % re.escape(name), "\n".join(text.splitlines()[:8]),
