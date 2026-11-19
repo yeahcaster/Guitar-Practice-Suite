@@ -6,7 +6,8 @@ Daily Practice Plan, Guitar Fretboard Trainer and Fretboard Generator each work 
 "today" on their own (the key of the day, the position, the triad strings and the
 chord of the day, built on the same note in all 3 of Daily Practice Plan's modes), so
 each one still runs by itself. They only agree because they use the same start date
-and the same lists. This checks that they still do.
+and the same lists. This checks that they still do. They also show the Key,
+Position and Chord of the Day in the same colors (DAY_COLORS); this checks those too.
 
 Guitar Fretboard Trainer, Fretboard Generator and Metronome have the same metronome
 code, between the lines "# ======== METRONOME: ..." and "# ======== END OF METRONOME".
@@ -193,6 +194,11 @@ def main():
     gen_top = assignments(load(GENERATOR))
     generator = {"start date": gen_top.get("DAILY_START"), "keys": gen_top.get("DAILY_KEYS")}
 
+    # The "of the day" colors (Key, Position and Chord of the Day): the same everywhere.
+    daily["of the day colors"] = d_top.get("DAY_COLORS")
+    trainer["of the day colors"] = trainer_top.get("DAY_COLORS")
+    generator["of the day colors"] = gen_top.get("DAY_COLORS")
+
     for label, other in (("Guitar Fretboard Trainer", trainer), ("Fretboard Generator", generator)):
         for k, v in other.items():
             if v != daily[k]:
@@ -215,8 +221,8 @@ def main():
             print("  - " + p)
         return 1
     day = (datetime.date.today() - daily["start date"]).days
-    print("Daily Practice Plan, Guitar Fretboard Trainer and Fretboard Generator agree, the metronome code "
-          "is the same everywhere, and the version numbers match.")
+    print("Daily Practice Plan, Guitar Fretboard Trainer and Fretboard Generator agree (the day and its "
+          "colors), the metronome code is the same everywhere, and the version numbers match.")
     print("Today: %s minor, position %s fret, triads on %s." % (
         daily["keys"][day % len(daily["keys"])], daily["positions"][day % len(daily["positions"])],
         daily["triad string sets"][day % len(daily["triad string sets"])][0]))
