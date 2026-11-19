@@ -3,7 +3,7 @@
 One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
 
 ```
-                         GUITAR PRACTICE SUITE 0.7
+                         GUITAR PRACTICE SUITE 0.8
                          ═════════════════════════
 
   [1]   Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
@@ -29,10 +29,10 @@ Each program is its own repo too, so you can download just the one you want.
 
 | Program | What it does | Its own repo |
 | --- | --- | --- |
-| Daily Practice Plan | What to work on today, with harmonic context: the key of the day, a position, triad strings, the chords of the key, and the chord of the day drawn on its scale | [Daily-Practice-Plan](https://github.com/yeahcaster/Daily-Practice-Plan) |
-| Guitar Fretboard Trainer | Drills you play with the guitar in your hands: it says what to play, counts down while you find it, then shows the answer on a fretboard diagram. Ranks, review, stats, Explore and a metronome | [Guitar-Fretboard-Trainer](https://github.com/yeahcaster/Guitar-Fretboard-Trainer) |
-| Fretboard Generator | The fretboardgenerator.com fretboard in the terminal, with the site's wrong notes fixed, a Modal Chord Chart, chords on the scale and a metronome | [Fretboard-Generator](https://github.com/yeahcaster/Fretboard-Generator) |
-| Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key | [Random-Key-Generator](https://github.com/yeahcaster/Random-Key-Generator) |
+| Daily Practice Plan | What to work on today, with harmonic context: the key of the day, a position, triad strings, the chords of the key, and the chord of the day drawn on its scale | [Daily Practice Plan](https://github.com/yeahcaster/Daily-Practice-Plan) |
+| Guitar Fretboard Trainer | Drills you play with the guitar in your hands: it says what to play, counts down while you find it, then shows the answer on a fretboard diagram. Ranks, review, stats, Explore and a metronome | [Guitar Fretboard Trainer](https://github.com/yeahcaster/Guitar-Fretboard-Trainer) |
+| Fretboard Generator | The fretboardgenerator.com fretboard in the terminal, with the site's wrong notes fixed, a Modal Chord Chart, chords on the scale and a metronome | [Fretboard Generator](https://github.com/yeahcaster/Fretboard-Generator) |
+| Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key | [Random Key Generator](https://github.com/yeahcaster/Random-Key-Generator) |
 | Metronome | A desk metronome in the terminal: tempo in pendulum steps, beats and rhythms, tap tempo, volume, a swinging pendulum | [Metronome](https://github.com/yeahcaster/Metronome) |
 
 ## Download
@@ -63,7 +63,7 @@ Press a program's number to run it, and `[q]` or `[Esc]` to quit. With more than
 
 ### Keys in every program
 
-The same rules in every program of the suite, and every screen shows its keys in brackets, like `[q]`: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `[q]` or `[Esc]` goes back or quits, `[Q]` (Shift+q) quits to the terminal from any screen (inside a program it closes the launcher too), `[Enter]` only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read. Lists of keys go A to Z by what they do, after the main keys (like the answer key in a drill or the arrows in Fretboard Generator) and with quit last, and every screen's title is in the middle at the top.
+The same rules in every program of the suite, and every screen shows its keys in brackets, like `[q]`: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `[q]` or `[Esc]` goes back or quits, `[Q]` (Shift+q) quits to the terminal from any screen (inside a program it closes the launcher too), `[Enter]` only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read. Lists of keys go A to Z by what they do, after the main keys (like the answer key in a drill or the arrows in Fretboard Generator) and with quit last, and every screen's title is in the middle at the top. The Key, Position and Chord of the Day have their own colors wherever a program names them: the key light blue, the position pink, the chord yellow (the color every chord name has).
 
 Every program still runs on its own from its folder, and it runs the same way from the launcher: it starts in its own folder, in its own process, so its settings files end up where they always do. If a program crashes, the launcher says so and waits, so you can read the error. Ctrl+C in a program only stops that program.
 
@@ -106,7 +106,7 @@ Daily Practice Plan, Guitar Fretboard Trainer and Fretboard Generator share the 
 
 Guitar Fretboard Trainer, Fretboard Generator and Metronome have the same metronome, word for word: the code between the lines `# ======== METRONOME: ...` and `# ======== END OF METRONOME ========` is copied into each, so each program still runs on its own. A change made in one gets copied to the others.
 
-[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and lists), that the metronome code is the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and lists) and on its colors, that the metronome code is the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
 ## Parked ideas
 
@@ -124,6 +124,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 0.8 | Nov 18, 2026 | The Key, Position and Chord of the Day in the same colors in every program, and the sync check makes sure of it; the programs' names written with spaces on this page. In the programs: Guitar Fretboard Trainer 1.7 (an empty fretboard on the question, cards in time on `[i]`, `[c]` opens Daily Practice Plan), Fretboard Generator 0.9, Metronome 1.2 (its screen in a box), Daily Practice Plan 2.2 | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c1e3916a8c91/launcher.py) |
 | 0.7 | Nov 18, 2026 | The menu in the middle of the window, with the title centered and room between programs. In the programs: titles centered, keys A to Z by what they do, and a tempo you can type for the shared metronome (Guitar Fretboard Trainer 1.6, Fretboard Generator 0.8, Metronome 1.1, Daily Practice Plan 2.1, Random Key Generator 7) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/ed6fe4a6781f/launcher.py) |
 | 0.6 | Nov 18, 2026 | New names (Daily Practice Plan, Guitar Fretboard Trainer, Random Key Generator), Metronome joins the suite, the sync check also checks that the shared metronome code is the same in every program, keys in brackets on the menu | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/4895460bd7d1/launcher.py) |
 | 0.5 | Nov 18, 2026 | The sync check also checks that each program's version matches its README | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/f99dc8746845/launcher.py) |
