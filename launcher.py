@@ -55,7 +55,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.8"
+VERSION = "0.9"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -278,7 +278,7 @@ def show_menu(programs, problems, single_keys):
         print(left + line if line else line)
     print()
     if single_keys:
-        print(left + "Press a program's number: ", end="", flush=True)
+        print(left + "Open: ", end="", flush=True)
 
 
 def pick(programs, single_keys):
@@ -289,7 +289,7 @@ def pick(programs, single_keys):
             return "quit"
         text = ch
     else:
-        text = ask("  Type a program's number and press [Enter]   (q and [Enter] quits): ")
+        text = ask("  Open (its number, then [Enter]; q quits): ")
         if text.lower() in ("q", "quit", "exit"):
             return "quit"
     if text.isdigit() and 1 <= int(text) <= len(programs):
