@@ -47,9 +47,10 @@ jobs:
             echo "changed=yes" >> "$GITHUB_OUTPUT"
           fi
 
-      # Today's Plan, the trainer and the generator each work out the key of the
-      # day on their own. If they stop agreeing, this fails and GitHub emails you.
-      - name: Check the programs agree on Today's Plan
+      # Daily Practice Plan, the trainer and the generator each work out the key of
+      # the day on their own, and three programs share the metronome code. If they
+      # stop agreeing, this fails and GitHub emails you.
+      - name: Check the programs agree
         run: python3 sync_check.py
 
       # On the daily check, only rebuild when a program actually changed.

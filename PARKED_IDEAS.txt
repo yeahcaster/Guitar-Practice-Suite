@@ -5,14 +5,14 @@ Ideas and features that are switched off or on hold, for every practice program,
 so none of them get lost. Each one says where it lives and how to bring it back.
 When you decide on one, tell Claude (bring it back, or drop it from this list).
 
-Parked drills in the Fretboard Trainer are also listed on its p) Parked screen,
+Parked drills in the Guitar Fretboard Trainer are also listed on its p) Parked screen,
 where you can still run them.
 
 
-FRETBOARD TRAINER
------------------
+GUITAR FRETBOARD TRAINER
+------------------------
 Pentatonics L2 (Chain Exercise, Key of the Day)               parked Nov 17, 2026
-  Whole-neck map of today's key: the minor pentatonic of Today's Plan's key
+  Whole-neck map of today's key: the minor pentatonic of Daily Practice Plan's key
   and the major pentatonic of its relative major. Its section is still in
   fretboard_drills.txt, with "active = no", and p) Parked still runs it. To
   bring it back: delete that line.
@@ -23,17 +23,19 @@ Circle of Fourths drill                                       parked Nov 15, 202
   still in fretboard_drills.txt, with "active = no". To bring it back: delete
   that line.
 
-A "Today" drill built from Today's Plan                       parked Nov 15, 2026
-  One drill made from Today's Plan: the scale of the day in today's
+A "Today" drill built from Daily Practice Plan                parked Nov 15, 2026
+  One drill made from Daily Practice Plan: the scale of the day in today's
   position, the chords of the key, the chord of the day, and triads on today's
   strings. Not built yet. Parked until you've tried 0.5, since it overlaps with
-  Today's Plan itself.
+  Daily Practice Plan itself.
 
 Metronome, the next steps                                     next, Nov 17, 2026
-  1.0 has the metronome itself and a click in the Changes player; 1.2 has cards
-  in time with it (bars, with a count-in cue). Still to come: a speed trainer
-  (up a few bpm every so many cards or bars), a count-in before the first card,
-  and sound on a Mac. Not built yet.
+  The trainer has the metronome, a click in the Changes player and cards in time
+  (bars, with a count-in cue); since Nov 18 the same metronome is in Fretboard
+  Generator and on its own as Metronome. Still to come: a speed trainer (up a few
+  bpm every so many cards or bars), a count-in before the first card, and sound on
+  a Mac. Not built yet. (A change to the metronome goes in all three programs:
+  sync_check.py checks they match.)
 
 A beep when the answer shows                                  on hold Nov 14, 2026
   A sound when the answer comes up, or when auto mode moves on, since your eyes
@@ -51,8 +53,8 @@ CAGED-style positions in Arpeggios in Scales                  offered Nov 14, 20
   positions are the other option.
 
 
-TODAY'S PLAN (was Daily Practice)
----------------------------------
+DAILY PRACTICE PLAN (was Today's Plan)
+--------------------------------------
 Shape of the day and Scale method                             in the code, off
   todays_plan.py already picks a shape (1 to 5) and a scale method (5-shape
   system or 3NPS) each day, but the two lines that print them are commented out

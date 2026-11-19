@@ -55,7 +55,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.5"
+VERSION = "0.6"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -207,7 +207,7 @@ def show_menu(programs, problems, single_keys):
             line = line[:width - 4] + "..."
         print(line)
     print()
-    print("  %*s  Quit" % (number_width, "q"))
+    print("  %*s  Quit" % (number_width + 2, "[q]"))
     if problems:
         print()
         print("  Left out of the menu:")
@@ -215,7 +215,7 @@ def show_menu(programs, problems, single_keys):
             print("    %s: %s" % (folder, problem))
     print()
     if single_keys:
-        print("  Press a number: ", end="", flush=True)
+        print("  Press a program's number   [q] quit: ", end="", flush=True)
 
 
 def pick(programs, single_keys):
@@ -226,7 +226,7 @@ def pick(programs, single_keys):
             return "quit"
         text = ch
     else:
-        text = ask("  Type a number and press Enter (q to quit): ")
+        text = ask("  Type a program's number and press [Enter]   (q and [Enter] quits): ")
         if text.lower() in ("q", "quit", "exit"):
             return "quit"
     if text.isdigit() and 1 <= int(text) <= len(programs):
@@ -245,7 +245,7 @@ def run_program(program):
         process = subprocess.Popen(command, cwd=program.folder)
     except OSError as e:
         print("Couldn't start %s: %s" % (program.name, e))
-        any_key("\nPress ENTER to go back to the menu ")
+        any_key("\n[ENTER] back to the menu ")
         return
 
     # Ctrl+C reaches the launcher as well as the program. While the program
@@ -267,7 +267,7 @@ def run_program(program):
     if code != 0 and not ctrl_c:
         print()
         print("%s ended with an error (exit code %s). Anything it printed is above." % (program.name, code))
-        any_key("Press ENTER to go back to the menu ")
+        any_key("[ENTER] back to the menu ")
 
 
 def main():

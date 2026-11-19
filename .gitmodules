@@ -1,16 +1,20 @@
-[submodule "todays_plan"]
-	path = todays_plan
-	url = https://github.com/yeahcaster/Todays-Plan.git
+[submodule "daily_practice_plan"]
+	path = daily_practice_plan
+	url = https://github.com/yeahcaster/Daily-Practice-Plan.git
 	branch = main
 [submodule "fretboard_trainer"]
 	path = fretboard_trainer
-	url = https://github.com/yeahcaster/Fretboard-Trainer.git
+	url = https://github.com/yeahcaster/Guitar-Fretboard-Trainer.git
 	branch = main
 [submodule "fretboard_generator"]
 	path = fretboard_generator
 	url = https://github.com/yeahcaster/Fretboard-Generator.git
 	branch = main
-[submodule "random_key_machine"]
-	path = random_key_machine
-	url = https://github.com/yeahcaster/Random-Key-Machine.git
+[submodule "random_key_generator"]
+	path = random_key_generator
+	url = https://github.com/yeahcaster/Random-Key-Generator.git
+	branch = main
+[submodule "metronome"]
+	path = metronome
+	url = https://github.com/yeahcaster/Metronome.git
 	branch = main

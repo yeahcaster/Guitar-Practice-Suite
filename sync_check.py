@@ -2,11 +2,15 @@
 """
 Guitar Practice Suite: sync check
 
-Today's Plan, Fretboard Trainer and Fretboard Generator each work out "today"
-on their own (the key of the day, the position, the triad strings and the chord
-of the day, built on the same note in all 3 of Today's Plan's modes), so each
-one still runs by itself. They only agree because they use
-the same start date and the same lists. This checks that they still do.
+Daily Practice Plan, Guitar Fretboard Trainer and Fretboard Generator each work out
+"today" on their own (the key of the day, the position, the triad strings and the
+chord of the day, built on the same note in all 3 of Daily Practice Plan's modes), so
+each one still runs by itself. They only agree because they use the same start date
+and the same lists. This checks that they still do.
+
+Guitar Fretboard Trainer, Fretboard Generator and Metronome have the same metronome
+code, between the lines "# ======== METRONOME: ..." and "# ======== END OF METRONOME".
+This checks that it's word for word the same in all three.
 
 It also checks version numbers: a program with a VERSION in its code (the one it
 shows on screen) must have that version at the top of its README's version list
@@ -30,9 +34,12 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DAILY = os.path.join(HERE, "todays_plan", "todays_plan.py")
+DAILY = os.path.join(HERE, "daily_practice_plan", "daily_practice_plan.py")
 TRAINER = os.path.join(HERE, "fretboard_trainer", "fretboard_trainer.py")
 GENERATOR = os.path.join(HERE, "fretboard_generator", "fretboard_generator.py")
+METRONOME = os.path.join(HERE, "metronome", "metronome.py")
+METRO_START = "# ======== METRONOME: the same in every program that has one ========"
+METRO_END = "# ======== END OF METRONOME ========"
 
 NATURAL = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -126,21 +133,51 @@ def version_problems():
     return out
 
 
+def metronome_block(path):
+    """The shared metronome code in a program, or None if it isn't there."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read().replace("\r\n", "\n")
+    if METRO_START not in text or METRO_END not in text:
+        return None
+    return text[text.index(METRO_START):text.index(METRO_END)]
+
+
+def metronome_problems():
+    out = []
+    blocks = []
+    for label, path in (("Guitar Fretboard Trainer", TRAINER), ("Fretboard Generator", GENERATOR),
+                        ("Metronome", METRONOME)):
+        if not os.path.exists(path):
+            continue
+        b = metronome_block(path)
+        if b is None:
+            out.append("%s doesn't have the shared metronome code (the METRONOME lines)." % label)
+        else:
+            blocks.append((label, b))
+    for label, b in blocks[1:]:
+        if b != blocks[0][1]:
+            a_lines, b_lines = blocks[0][1].splitlines(), b.splitlines()
+            n = next((i for i, (x, y) in enumerate(zip(a_lines, b_lines)) if x != y),
+                     min(len(a_lines), len(b_lines)))
+            out.append("The metronome code in %s isn't the same as in %s (from its line %d on)."
+                       % (label, blocks[0][0], n + 1))
+    return out
+
+
 def main():
-    problems = version_problems()
+    problems = version_problems() + metronome_problems()
     for path in (DAILY, TRAINER, GENERATOR):
         if not os.path.exists(path):
             print("Can't find %s" % os.path.relpath(path, HERE))
             return 1
 
     daily_tree = load(DAILY)
-    d_main = assignments(daily_tree, inside="main")
     d_top = assignments(daily_tree)
     daily = {
-        "start date": d_main.get("reference_date"),
-        "keys": d_main.get("keys"),
-        "positions": d_main.get("fret_positions"),
-        "triad string sets": [tuple(x) for x in d_main.get("string_sets") or []],
+        "start date": d_top.get("REFERENCE_DATE"),
+        "keys": d_top.get("KEYS"),
+        "positions": d_top.get("FRET_POSITIONS"),
+        "triad string sets": [tuple(x) for x in d_top.get("STRING_SETS") or []],
         "chords per key": len(d_top.get("major_sevenths") or []),
         "Major mode chord of the day shift": d_top.get("MAJOR_CHORD_SHIFT"),
     }
@@ -156,20 +193,20 @@ def main():
     gen_top = assignments(load(GENERATOR))
     generator = {"start date": gen_top.get("DAILY_START"), "keys": gen_top.get("DAILY_KEYS")}
 
-    for label, other in (("Fretboard Trainer", trainer), ("Fretboard Generator", generator)):
+    for label, other in (("Guitar Fretboard Trainer", trainer), ("Fretboard Generator", generator)):
         for k, v in other.items():
             if v != daily[k]:
-                problems.append("%s's %s don't match Today's Plan's:\n      Today's Plan: %r\n      %s: %r"
-                                % (label, k, daily[k], label, v))
+                problems.append("%s's %s don't match Daily Practice Plan's:\n      Daily Practice Plan: %r"
+                                "\n      %s: %r" % (label, k, daily[k], label, v))
 
     # Major mode: the trainer and generator use the key 3 half steps above the
-    # minor key. Today's Plan spells it out key by key; check it's the same notes.
+    # minor key. Daily Practice Plan spells it out key by key; check it's the same notes.
     rel = d_top.get("relative_major_key") or {}
     for minor in daily["keys"] or []:
         if minor not in rel:
-            problems.append("Today's Plan has no relative major for %s." % minor)
+            problems.append("Daily Practice Plan has no relative major for %s." % minor)
         elif pitch_class(rel[minor]) != (pitch_class(minor) + 3) % 12:
-            problems.append("Today's Plan's relative major of %s is %s, not 3 half steps up."
+            problems.append("Daily Practice Plan's relative major of %s is %s, not 3 half steps up."
                             % (minor, rel[minor]))
 
     if problems:
@@ -178,7 +215,8 @@ def main():
             print("  - " + p)
         return 1
     day = (datetime.date.today() - daily["start date"]).days
-    print("Today's Plan, Fretboard Trainer and Fretboard Generator agree, and the version numbers match.")
+    print("Daily Practice Plan, Guitar Fretboard Trainer and Fretboard Generator agree, the metronome code "
+          "is the same everywhere, and the version numbers match.")
     print("Today: %s minor, position %s fret, triads on %s." % (
         daily["keys"][day % len(daily["keys"])], daily["positions"][day % len(daily["positions"])],
         daily["triad string sets"][day % len(daily["triad string sets"])][0]))
