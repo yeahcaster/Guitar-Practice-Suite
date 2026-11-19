@@ -61,10 +61,10 @@ A "Today" drill built from Daily Practice Plan                parked Nov 15, 202
 Metronome, the next steps                                     next, Nov 17, 2026
   The trainer has the metronome, a click in the Changes player and cards in time
   (bars, with a count-in cue); since Nov 18 the same metronome is in Neck Map
-  and on its own as Metronome. Still to come: a speed trainer (up a few
-  bpm every so many cards or bars), a count-in before the first card, and sound on
-  a Mac. Not built yet. (A change to the metronome goes in all three programs:
-  sync_check.py checks they match.)
+  Generator and on its own as Metronome. Still to come: a speed trainer (up a
+  few bpm every so many cards or bars), a count-in before the first card, and
+  sound on a Mac. Not built yet. (A change to the metronome goes in all three
+  programs: sync_check.py checks they match.)
 
 A beep when the answer shows                                  on hold Nov 14, 2026
   A sound when the answer comes up, or when auto mode moves on, since your eyes
@@ -91,8 +91,8 @@ Shape of the day and Scale method                             idea, not shown
 
 Db major instead of C# major                                  idea Nov 15, 2026
   On Bb minor days, Major mode shows C# major (7 sharps). Db major (5 flats) is
-  the usual spelling, and it's what the trainer and Neck Map show for the
-  relative major of Bb minor. Since Nov 16 the chord of the day is built on the
+  the usual spelling, and it's what the trainer and Neck Map Generator show
+  for the relative major of Bb minor. Since Nov 16 the chord of the day is built on the
   same note in all 3 modes, so on those days it shows the spelling gap too:
   Major mode spells it with sharps (like F#maj7) where the minor modes and the
   trainer use flats (Gbmaj7).

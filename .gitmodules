@@ -6,9 +6,9 @@
 	path = fretboard_trainer
 	url = https://github.com/yeahcaster/Guitar-Fretboard-Trainer.git
 	branch = main
-[submodule "neck_map"]
-	path = neck_map
-	url = https://github.com/yeahcaster/Neck-Map.git
+[submodule "neck_map_generator"]
+	path = neck_map_generator
+	url = https://github.com/yeahcaster/Neck-Map-Generator.git
 	branch = main
 [submodule "random_key_generator"]
 	path = random_key_generator

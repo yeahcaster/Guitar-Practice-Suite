@@ -2,15 +2,15 @@
 """
 Guitar Practice Suite: sync check
 
-Daily Practice Plan, Guitar Fretboard Trainer and Neck Map each work out
-"today" on their own (the key of the day, the position, the triad strings and the
+Daily Practice Plan, Guitar Fretboard Trainer and Neck Map Generator each work
+out "today" on their own (the key of the day, the position, the triad strings and the
 chord of the day, built on the same note in all 3 of Daily Practice Plan's modes), so
 each one still runs by itself. They only agree because they use the same start date
 and the same lists. This checks that they still do. They also show the Key,
 Position and Chord of the Day in the same colors (DAY_COLORS); this checks those too.
 
-Guitar Fretboard Trainer, Neck Map and Metronome have the same metronome
-code, between the lines "# ======== METRONOME: ..." and "# ======== END OF METRONOME".
+Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same
+metronome code, between the lines "# ======== METRONOME: ..." and "# ======== END OF METRONOME".
 This checks that it's word for word the same in all three.
 
 It also checks version numbers: a program with a VERSION in its code (the one it
@@ -37,7 +37,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DAILY = os.path.join(HERE, "daily_practice_plan", "daily_practice_plan.py")
 TRAINER = os.path.join(HERE, "fretboard_trainer", "fretboard_trainer.py")
-GENERATOR = os.path.join(HERE, "neck_map", "neck_map.py")
+GENERATOR = os.path.join(HERE, "neck_map_generator", "neck_map_generator.py")
 METRONOME = os.path.join(HERE, "metronome", "metronome.py")
 METRO_START = "# ======== METRONOME: the same in every program that has one ========"
 METRO_END = "# ======== END OF METRONOME ========"
@@ -146,7 +146,7 @@ def metronome_block(path):
 def metronome_problems():
     out = []
     blocks = []
-    for label, path in (("Guitar Fretboard Trainer", TRAINER), ("Neck Map", GENERATOR),
+    for label, path in (("Guitar Fretboard Trainer", TRAINER), ("Neck Map Generator", GENERATOR),
                         ("Metronome", METRONOME)):
         if not os.path.exists(path):
             continue
@@ -199,7 +199,7 @@ def main():
     trainer["of the day colors"] = trainer_top.get("DAY_COLORS")
     generator["of the day colors"] = gen_top.get("DAY_COLORS")
 
-    for label, other in (("Guitar Fretboard Trainer", trainer), ("Neck Map", generator)):
+    for label, other in (("Guitar Fretboard Trainer", trainer), ("Neck Map Generator", generator)):
         for k, v in other.items():
             if v != daily[k]:
                 problems.append("%s's %s don't match Daily Practice Plan's:\n      Daily Practice Plan: %r"
@@ -221,7 +221,7 @@ def main():
             print("  - " + p)
         return 1
     day = (datetime.date.today() - daily["start date"]).days
-    print("Daily Practice Plan, Guitar Fretboard Trainer and Neck Map agree (the day and its "
+    print("Daily Practice Plan, Guitar Fretboard Trainer and Neck Map Generator agree (the day and its "
           "colors), the metronome code is the same everywhere, and the version numbers match.")
     print("Today: %s minor, position %s fret, triads on %s." % (
         daily["keys"][day % len(daily["keys"])], daily["positions"][day % len(daily["positions"])],
