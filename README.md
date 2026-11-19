@@ -3,19 +3,25 @@
 One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
 
 ```
-  Guitar Practice Suite 0.6
-  =========================
+                         GUITAR PRACTICE SUITE 0.7
+                         ═════════════════════════
 
-  1  Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
-  2  Guitar Fretboard Trainer   Timed drills you play on the guitar: scales, arpeggios, theory, metronome
-  3  Fretboard Generator        Any scale or chord on the neck, its chords on top, a metronome
-  4  Random Key Generator       All 12 keys in a random order, no repeats
-  5  Metronome                  A desk metronome in the terminal: tempo, beats, rhythms, tap tempo, volume
+  [1]   Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
 
-  [q]  Quit
+  [2]   Guitar Fretboard Trainer   Timed drills you play on the guitar: scales, arpeggios, theory, metronome
 
-  Press a program's number   [q] quit:
+  [3]   Fretboard Generator        Any scale or chord on the neck, its chords on top, a metronome
+
+  [4]   Random Key Generator       All 12 keys in a random order, no repeats
+
+  [5]   Metronome                  A desk metronome in the terminal: tempo, beats, rhythms, tap tempo, volume
+
+  [q] quit
+
+  Press a program's number:
 ```
+
+The menu sits in the middle of the window, with the title centered over it and a blank row between programs when there's room. In a narrow window a program's description goes under its name.
 
 ## The programs
 
@@ -57,7 +63,7 @@ Press a program's number to run it, and `[q]` or `[Esc]` to quit. With more than
 
 ### Keys in every program
 
-The same rules in every program of the suite, and every screen shows its keys in brackets, like `[q]`: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `[q]` or `[Esc]` goes back or quits, `[Q]` (Shift+q) quits to the terminal from any screen (inside a program it closes the launcher too), `[Enter]` only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read.
+The same rules in every program of the suite, and every screen shows its keys in brackets, like `[q]`: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `[q]` or `[Esc]` goes back or quits, `[Q]` (Shift+q) quits to the terminal from any screen (inside a program it closes the launcher too), `[Enter]` only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read. Lists of keys go A to Z by what they do, after the main keys (like the answer key in a drill or the arrows in Fretboard Generator) and with quit last, and every screen's title is in the middle at the top.
 
 Every program still runs on its own from its folder, and it runs the same way from the launcher: it starts in its own folder, in its own process, so its settings files end up where they always do. If a program crashes, the launcher says so and waits, so you can read the error. Ctrl+C in a program only stops that program.
 
@@ -118,6 +124,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 0.7 | Nov 18, 2026 | The menu in the middle of the window, with the title centered and room between programs. In the programs: titles centered, keys A to Z by what they do, and a tempo you can type for the shared metronome (Guitar Fretboard Trainer 1.6, Fretboard Generator 0.8, Metronome 1.1, Daily Practice Plan 2.1, Random Key Generator 7) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/ed6fe4a6781f/launcher.py) |
 | 0.6 | Nov 18, 2026 | New names (Daily Practice Plan, Guitar Fretboard Trainer, Random Key Generator), Metronome joins the suite, the sync check also checks that the shared metronome code is the same in every program, keys in brackets on the menu | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/4895460bd7d1/launcher.py) |
 | 0.5 | Nov 18, 2026 | The sync check also checks that each program's version matches its README | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/f99dc8746845/launcher.py) |
 | 0.4 | Nov 17, 2026 | Today's Plan (was Daily Practice) and Random Key Machine (was Random Scale Machine): new folder and file names | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c1616dfb7a15/launcher.py) |
