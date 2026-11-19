@@ -5,17 +5,46 @@ Ideas and features that are switched off or on hold, for every practice program,
 so none of them get lost. Each one says where it lives and how to bring it back.
 When you decide on one, tell Claude (bring it back, or drop it from this list).
 
-Parked drills in the Guitar Fretboard Trainer are also listed on its p) Parked screen,
-where you can still run them.
+
+EVERY PROGRAM
+-------------
+A mobile version, in a phone's browser                        idea Nov 19, 2026
+  Some or all of the programs on a phone. Not started. Thoughts so far: a web
+  page would run on phones, tablets, Macs and PCs alike with nothing to install,
+  and could be hosted free on GitHub Pages. The music theory carries over, but
+  the screens would be new (taps instead of keys, a layout for a narrow screen),
+  so it's a rewrite of how each program looks and takes input, not a copy. The
+  metronome would have sound on every device, not just Windows (phones need a
+  tap before a page can make sound). Daily Practice Plan, the Random Key
+  Generator and the Metronome are the easy ones to start with; the trainer is
+  the big one.
+
+A version that starts without the terminal                    idea Nov 19, 2026
+  For people who don't want to use a terminal: something you double-click,
+  with a friendly name and icon instead of a .py file. Not started. Thoughts so
+  far: a Windows .exe (built with PyInstaller) has Python inside it, so nothing
+  else needs installing, and it opens its own window at the right size, with
+  the program running in it. It's still a terminal underneath, but nobody has to
+  type anything to get there. The catches: Windows warns about an unsigned .exe
+  the first time ("Windows protected your PC", then More info, Run anyway), some
+  antivirus programs flag PyInstaller builds, a Mac needs its own build, and it
+  has to be rebuilt for every new version (a GitHub Action can do that with each
+  release). The browser version above would solve this too.
 
 
 GUITAR FRETBOARD TRAINER
 ------------------------
+Levels in the menu                                            parked Nov 19, 2026
+  The level numbers (the L1, L2 in a drill's name) don't show anywhere now: the
+  menu and the cards show the drill's number, so there's one number to type. They
+  stay in each drill's name in fretboard_drills.txt, since progress and history
+  are saved under the names. To bring them back: SHOW_LEVELS = True in
+  fretboard_trainer.py (next to the code for drill names).
+
 Pentatonics L2 (Chain Exercise, Key of the Day)               parked Nov 17, 2026
   Whole-neck map of today's key: the minor pentatonic of Daily Practice Plan's key
   and the major pentatonic of its relative major. Its section is still in
-  fretboard_drills.txt, with "active = no", and p) Parked still runs it. To
-  bring it back: delete that line.
+  fretboard_drills.txt, with "active = no". To bring it back: delete that line.
 
 Circle of Fourths drill                                       parked Nov 15, 2026
   One position, keys in circle of fourths order, ascending in one key and
@@ -31,8 +60,8 @@ A "Today" drill built from Daily Practice Plan                parked Nov 15, 202
 
 Metronome, the next steps                                     next, Nov 17, 2026
   The trainer has the metronome, a click in the Changes player and cards in time
-  (bars, with a count-in cue); since Nov 18 the same metronome is in Fretboard
-  Generator and on its own as Metronome. Still to come: a speed trainer (up a few
+  (bars, with a count-in cue); since Nov 18 the same metronome is in Neck Map
+  and on its own as Metronome. Still to come: a speed trainer (up a few
   bpm every so many cards or bars), a count-in before the first card, and sound on
   a Mac. Not built yet. (A change to the metronome goes in all three programs:
   sync_check.py checks they match.)
@@ -43,7 +72,7 @@ A beep when the answer shows                                  on hold Nov 14, 20
   easy one now.
 
 Clearing stats, and a full best-to-worst list in Stats        on hold Nov 14, 2026
-  You asked for both. They're on hold until you've tried the Stats screen (t)
+  You asked for both. They're on hold until you've tried the Stats screen ([t])
   as it is. Since 0.6 Stats lists your weak spots worst first (the top 10, the
   ones Review drills), which covers part of the list.
 
@@ -55,15 +84,14 @@ CAGED-style positions in Arpeggios in Scales                  offered Nov 14, 20
 
 DAILY PRACTICE PLAN (was Today's Plan)
 --------------------------------------
-Shape of the day and Scale method                             in the code, off
-  todays_plan.py already picks a shape (1 to 5) and a scale method (5-shape
-  system or 3NPS) each day, but the two lines that print them are commented out
-  ("inactive, re-enable when ready"). To bring them back: remove the # from
-  those two print lines.
+Shape of the day and Scale method                             idea, not shown
+  daily_practice_plan.py still has the lists for a shape of the day (1 to 5) and
+  a scale method (5-shape system or 3NPS), marked "not shown yet", but nothing
+  picks or shows them. To bring them back: tell Claude.
 
 Db major instead of C# major                                  idea Nov 15, 2026
   On Bb minor days, Major mode shows C# major (7 sharps). Db major (5 flats) is
-  the usual spelling, and it's what the trainer and generator show for the
+  the usual spelling, and it's what the trainer and Neck Map show for the
   relative major of Bb minor. Since Nov 16 the chord of the day is built on the
   same note in all 3 modes, so on those days it shows the spelling gap too:
   Major mode spells it with sharps (like F#maj7) where the minor modes and the

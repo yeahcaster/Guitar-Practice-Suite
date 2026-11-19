@@ -1,6 +1,6 @@
 # Guitar Practice Suite
 
-One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
+One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
                          GUITAR PRACTICE SUITE 0.9
@@ -60,6 +60,8 @@ python launcher.py
 On Windows you can double-click `launcher.py`, or run `py launcher.py` in Windows Terminal. Use a real console window (not IDLE): the programs' colors and single-key controls need one.
 
 Press a program's number to run it, and `[q]` or `[Esc]` to quit. With more than 9 programs, you type the number and press `[Enter]`.
+
+Every program fits itself to the window. 120 x 40 or bigger shows everything with room to spare, and they all still work down to 80 x 24 (the Mac Terminal default): long lists scroll, long screens come in pages, and a screen too short for everything gives up its spacing and puts its keys on fewer lines before anything is cut off.
 
 ### Keys in every program
 
