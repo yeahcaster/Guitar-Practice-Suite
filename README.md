@@ -1,5 +1,7 @@
 # Guitar Practice Suite
 
+**[Download](https://github.com/yeahcaster/Guitar-Practice-Suite/releases/download/latest/Guitar-Practice-Suite.zip)** (the launcher and every program, ready to run; needs Python 3)
+
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
@@ -119,6 +121,10 @@ Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metrono
 This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`), and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
 
 GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
+
+## License
+
+MIT (see [LICENSE](LICENSE)): free to use, change and share, as long as the copyright notice (yeahcaster) stays with it.
 
 ## Versions
 
