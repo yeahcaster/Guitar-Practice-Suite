@@ -12,7 +12,7 @@ One launcher for all of the guitar practice programs. Press a program's number t
 
   [3]   Neck Map                   Any scale or chord on the neck, its chords on top, a metronome
 
-  [4]   Random Key Generator       All 12 keys in a random order, no repeats
+  [4]   Random Key Generator       All 12 keys in a random order, no repeats, by hand or on auto
 
   [5]   Metronome                  A desk metronome in the terminal: tempo, beats, rhythms, tap tempo, volume
 
@@ -32,7 +32,7 @@ Each program is its own repo too, so you can download just the one you want.
 | Daily Practice Plan | What to work on today, with harmonic context: the key of the day, a position, triad strings, the chords of the key, and the chord of the day drawn on its scale | [Daily Practice Plan](https://github.com/yeahcaster/Daily-Practice-Plan) |
 | Guitar Fretboard Trainer | Drills you play with the guitar in your hands: it says what to play, counts down while you find it, then shows the answer on a fretboard diagram. Ranks, review, stats, Explore and a metronome | [Guitar Fretboard Trainer](https://github.com/yeahcaster/Guitar-Fretboard-Trainer) |
 | Neck Map | The fretboardgenerator.com fretboard in the terminal (it used to be called Fretboard Generator), with the site's wrong notes fixed, a Modal Chord Chart, chords on the scale and a metronome | [Neck Map](https://github.com/yeahcaster/Neck-Map) |
-| Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key | [Random Key Generator](https://github.com/yeahcaster/Random-Key-Generator) |
+| Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key: press for the next one, or turn on auto for a new key every few seconds | [Random Key Generator](https://github.com/yeahcaster/Random-Key-Generator) |
 | Metronome | A desk metronome in the terminal: tempo in pendulum steps, beats and rhythms, tap tempo, volume, a swinging pendulum | [Metronome](https://github.com/yeahcaster/Metronome) |
 
 ## Download
