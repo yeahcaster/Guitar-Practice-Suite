@@ -3,17 +3,18 @@
 One menu for all of the guitar practice programs. Press a program's number and it runs exactly as if you had started it on its own. Quit it and you're back at the menu.
 
 ```
-  Guitar Practice Suite 0.4
+  Guitar Practice Suite 0.6
   =========================
 
-  1  Today's Plan           What you're working on today: key, position, triads, chord of the day
-  2  Fretboard Trainer      Flashcards for the guitar neck: drills, review, stats, metronome
-  3  Fretboard Generator    Any scale or chord on the neck, with the Modal Chord Chart
-  4  Random Key Machine     All 12 keys in a random order, no repeats
+  1  Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
+  2  Guitar Fretboard Trainer   Timed drills you play on the guitar: scales, arpeggios, theory, metronome
+  3  Fretboard Generator        Any scale or chord on the neck, its chords on top, a metronome
+  4  Random Key Generator       All 12 keys in a random order, no repeats
+  5  Metronome                  A desk metronome in the terminal: tempo, beats, rhythms, tap tempo, volume
 
-  q  Quit
+  [q]  Quit
 
-  Press a number:
+  Press a program's number   [q] quit:
 ```
 
 ## The programs
@@ -22,10 +23,11 @@ Each program is its own repo too, so you can download just the one you want.
 
 | Program | What it does | Its own repo |
 | --- | --- | --- |
-| Today's Plan | What you're working on today, with harmonic context: the key of the day, a position, a triad, the chords of the key and a chord of the day | [Todays-Plan](https://github.com/yeahcaster/Todays-Plan) |
-| Fretboard Trainer | Flashcards for the guitar neck: a card says what to play, counts down while you find it, then shows the answer on a fretboard diagram | [Fretboard-Trainer](https://github.com/yeahcaster/Fretboard-Trainer) |
-| Fretboard Generator | The fretboardgenerator.com fretboard in the terminal, with the site's wrong notes fixed and a Modal Chord Chart | [Fretboard-Generator](https://github.com/yeahcaster/Fretboard-Generator) |
-| Random Key Machine | All 12 keys in a random order with no repeats, for running a drill through every key | [Random-Key-Machine](https://github.com/yeahcaster/Random-Key-Machine) |
+| Daily Practice Plan | What to work on today, with harmonic context: the key of the day, a position, triad strings, the chords of the key, and the chord of the day drawn on its scale | [Daily-Practice-Plan](https://github.com/yeahcaster/Daily-Practice-Plan) |
+| Guitar Fretboard Trainer | Drills you play with the guitar in your hands: it says what to play, counts down while you find it, then shows the answer on a fretboard diagram. Ranks, review, stats, Explore and a metronome | [Guitar-Fretboard-Trainer](https://github.com/yeahcaster/Guitar-Fretboard-Trainer) |
+| Fretboard Generator | The fretboardgenerator.com fretboard in the terminal, with the site's wrong notes fixed, a Modal Chord Chart, chords on the scale and a metronome | [Fretboard-Generator](https://github.com/yeahcaster/Fretboard-Generator) |
+| Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key | [Random-Key-Generator](https://github.com/yeahcaster/Random-Key-Generator) |
+| Metronome | A desk metronome in the terminal: tempo in pendulum steps, beats and rhythms, tap tempo, volume, a swinging pendulum | [Metronome](https://github.com/yeahcaster/Metronome) |
 
 ## Download
 
@@ -51,22 +53,22 @@ python launcher.py
 
 On Windows you can double-click `launcher.py`, or run `py launcher.py` in Windows Terminal. Use a real console window (not IDLE): the programs' colors and single-key controls need one.
 
-Press a program's number to run it, and `q` or Esc to quit. With more than 9 programs, you type the number and press Enter.
+Press a program's number to run it, and `[q]` or `[Esc]` to quit. With more than 9 programs, you type the number and press `[Enter]`.
 
 ### Keys in every program
 
-The same rules in every program of the suite: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `q` or Esc goes back or quits, `Q` (Shift+q) quits to the terminal from any screen (inside a program it closes the launcher too), Enter only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read.
+The same rules in every program of the suite, and every screen shows its keys in brackets, like `[q]`: a letter (or a number in a list of 9 or fewer) acts the moment you press it, `[q]` or `[Esc]` goes back or quits, `[Q]` (Shift+q) quits to the terminal from any screen (inside a program it closes the launcher too), `[Enter]` only finishes something you typed (a number above 9, a fret, a chord name), and any key goes on from a screen you've read.
 
 Every program still runs on its own from its folder, and it runs the same way from the launcher: it starts in its own folder, in its own process, so its settings files end up where they always do. If a program crashes, the launcher says so and waits, so you can read the error. Ctrl+C in a program only stops that program.
 
 ## How the menu finds the programs
 
-Every folder next to `launcher.py` that has a `program.json` in it is in the menu. This is the Fretboard Trainer's:
+Every folder next to `launcher.py` that has a `program.json` in it is in the menu. This is the Guitar Fretboard Trainer's:
 
 ```json
 {
-    "name": "Fretboard Trainer",
-    "description": "Flashcards for the guitar neck: drills, review, stats, metronome",
+    "name": "Guitar Fretboard Trainer",
+    "description": "Timed drills you play on the guitar: scales, arpeggios, theory, metronome",
     "run": "fretboard_trainer.py",
     "order": 2
 }
@@ -94,7 +96,11 @@ The menu picks it up, and the next release zip includes it.
 
 ## Programs that work together
 
-Today's Plan, Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows Today's Plan's plan for today (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; the generator's `d` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Today's Plan's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th). They agree because they use the same start date and lists, and [`sync_check.py`](sync_check.py) checks that they still do. It also checks version numbers: a program's version in its code (the one it shows on screen) has to be the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+Daily Practice Plan, Guitar Fretboard Trainer and Fretboard Generator share the same key of the day. The trainer's menu shows today's plan (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; the generator's `[d]` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Daily Practice Plan's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th).
+
+Guitar Fretboard Trainer, Fretboard Generator and Metronome have the same metronome, word for word: the code between the lines `# ======== METRONOME: ...` and `# ======== END OF METRONOME ========` is copied into each, so each program still runs on its own. A change made in one gets copied to the others.
+
+[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and lists), that the metronome code is the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
 ## Parked ideas
 
@@ -102,7 +108,7 @@ Today's Plan, Fretboard Trainer and Fretboard Generator share the same key of th
 
 ## Staying up to date
 
-This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree on the key of the day (`sync_check.py`), and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
+This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`), and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
 
 GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
 
@@ -112,6 +118,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 0.6 | Nov 18, 2026 | New names (Daily Practice Plan, Guitar Fretboard Trainer, Random Key Generator), Metronome joins the suite, the sync check also checks that the shared metronome code is the same in every program, keys in brackets on the menu | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/4895460bd7d1/launcher.py) |
 | 0.5 | Nov 18, 2026 | The sync check also checks that each program's version matches its README | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/f99dc8746845/launcher.py) |
 | 0.4 | Nov 17, 2026 | Today's Plan (was Daily Practice) and Random Key Machine (was Random Scale Machine): new folder and file names | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/c1616dfb7a15/launcher.py) |
 | 0.3 | Nov 17, 2026 | Q in any program closes the launcher too: a program that ends with exit code 20 sends you straight back to the terminal | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/47f27ea2531f/launcher.py) |
