@@ -14,8 +14,8 @@ How it finds the programs:
     To add one, put its folder here with a program.json like this:
 
         {
-            "name": "Fretboard Trainer",
-            "description": "Flashcards for the guitar neck",
+            "name": "Guitar Fretboard Trainer",
+            "description": "Timed drills you play on the guitar",
             "run": "fretboard_trainer.py",
             "order": 2
         }
@@ -55,7 +55,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.6"
+VERSION = "0.7"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -127,12 +127,44 @@ def clear_screen():
     os.system("cls" if os.name == "nt" else "clear")
 
 
-def screen_width():
+def screen_size():
     try:
         import shutil
-        return shutil.get_terminal_size((100, 30)).columns
+        size = shutil.get_terminal_size((100, 30))
+        return size.columns, size.lines
     except Exception:
-        return 100
+        return 100, 30
+
+
+def screen_width():
+    return screen_size()[0]
+
+
+def enable_ansi():
+    """Colors in the Windows console (Windows Terminal has them on already)."""
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)
+        mode = ctypes.c_uint32()
+        if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            return False
+        return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))
+    except Exception:
+        return False
+
+
+COLOR = sys.stdout.isatty() and enable_ansi()
+
+
+def bold(text):
+    return "\x1b[1m" + text + "\x1b[0m" if COLOR else text
+
+
+def gray(text):
+    return "\x1b[90m" + text + "\x1b[0m" if COLOR else text
 
 
 def read_key():
@@ -187,35 +219,66 @@ def any_key(prompt):
 
 # ---------- The menu ----------
 def show_menu(programs, problems, single_keys):
+    """The title in the middle at the top, then the programs as a block in the middle
+    of the window: each one's key, its name, and what it is (beside the name, or under
+    it in a narrow window). With room to spare there's a blank row between programs,
+    and the block sits a third of the way down."""
     clear_screen()
-    width = screen_width()
-    print()
-    title = "%s %s" % (SUITE_NAME, VERSION)
-    print("  " + title)
-    print("  " + "=" * len(title))
-    print()
-    if not programs:
-        print("  No programs found. Each program needs its own folder next to")
-        print("  launcher.py, with a program.json in it (see the top of launcher.py).")
-    number_width = len(str(len(programs)))
-    name_width = max([len(p.name) for p in programs] + [0])
-    for i, p in enumerate(programs, 1):
-        line = "  %*d  %-*s" % (number_width, i, name_width, p.name)
-        if p.description:
-            line += "   " + p.description
-        if len(line) > width - 1:
-            line = line[:width - 4] + "..."
-        print(line)
-    print()
-    print("  %*s  Quit" % (number_width + 2, "[q]"))
+    width, height = screen_size()
+    width -= 1
+    title = "%s %s" % (SUITE_NAME.upper(), VERSION)
+    pad = " " * max(0, (width - len(title)) // 2)
+    head = [pad + bold(title), pad + bold("\u2550" * len(title)), ""]
+    foot = [gray("[q]") + " quit"]
     if problems:
-        print()
-        print("  Left out of the menu:")
-        for folder, problem in problems:
-            print("    %s: %s" % (folder, problem))
+        foot = ["Left out of the menu:"] + ["  %s: %s" % (f, why) for f, why in problems] + [""] + foot
+    keys = ["[%d]" % i for i in range(1, len(programs) + 1)]
+    key_w = max([len(k) for k in keys] + [3])
+    name_w = max([len(p.name) for p in programs] + [0])
+    side_w = key_w + 3 + name_w + 6 + max([len(p.description) for p in programs] + [0])
+    room = height - len(head) - len(foot) - 5
+
+    def entries(beside, cut=None):
+        """Each program as its lines, and how wide they are."""
+        out = []
+        for k, p in zip(keys, programs):
+            desc = p.description
+            if cut and len(desc) > cut:
+                desc = desc[:cut - 3] + "..."
+            name = gray(k.ljust(key_w)) + "   " + bold(p.name.ljust(name_w if beside else 0))
+            if beside:
+                out.append(([name + "      " + gray(desc)], key_w + 3 + name_w + 6 + len(desc)))
+            else:
+                out.append(([name, " " * (key_w + 3) + gray(desc)], key_w + 3 + max(len(p.name), len(desc))))
+        return out
+    if side_w <= width - 4:
+        progs = entries(True)
+    elif 2 * len(programs) <= room:
+        progs = entries(False, max(20, width - 4 - (key_w + 3)))
+    else:
+        progs = entries(True, max(20, width - 4 - (key_w + 3 + name_w + 6)))
+    per = len(progs[0][0]) if progs else 1
+    spaced = (per + 1) * len(progs) <= room
+    block_w = max([w for _, w in progs] + [len(x) for x in foot])
+    left = " " * max(2, (width - block_w) // 2)
+    body = []
+    if not programs:
+        body += ["No programs found. Each program needs its own folder next to",
+                 "launcher.py, with a program.json in it (see the top of launcher.py).", ""]
+    for lines, _ in progs:
+        body += lines + ([""] if spaced else [])
+    if not spaced:
+        body.append("")
+    body += [""] + foot
+    top = max(0, (height - len(head) - len(body) - 4) // 3)
+    print("\n" * top, end="")
+    for line in head + [""]:
+        print(line)
+    for line in body:
+        print(left + line if line else line)
     print()
     if single_keys:
-        print("  Press a program's number   [q] quit: ", end="", flush=True)
+        print(left + "Press a program's number: ", end="", flush=True)
 
 
 def pick(programs, single_keys):
