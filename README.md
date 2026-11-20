@@ -124,7 +124,7 @@ Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metrono
 
 ## Staying up to date
 
-This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`), and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
+This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`), and rebuilds the release zip. It's switched off for now, while the program repos are private (this repo's own token can't read them); the file says how to turn the daily and on-change runs back on.
 
 GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
 

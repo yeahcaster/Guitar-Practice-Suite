@@ -2,16 +2,19 @@
 # Guitar-Practice-Suite.zip (the launcher plus every program, ready to run) and
 # publishes it as the newest Release.
 #
-# Runs once a day, whenever this repo changes, and on demand from the Actions tab
-# (Update programs and build the download > Run workflow).
+# Off for now: the program repos are private, and this repo's own GitHub token can't
+# read them, so a run fails at "Get this repo and every program". It only runs from
+# the Actions tab (Update programs and build the download > Run workflow). When the
+# repos go public again, put back the two triggers under "on:" (the daily one and
+# the push one), as they were before Nov 20, 2026:
+#   schedule:
+#     - cron: "41 10 * * *"     # once a day
+#   push:
+#     branches: [main]
 
 name: Update programs and build the download
 
 on:
-  schedule:
-    - cron: "41 10 * * *"     # once a day
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
