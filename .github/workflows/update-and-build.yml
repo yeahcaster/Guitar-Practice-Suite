@@ -47,9 +47,9 @@ jobs:
             echo "changed=yes" >> "$GITHUB_OUTPUT"
           fi
 
-      # Daily Practice Plan, the trainer and Neck Map Generator each work out the key of
-      # the day on their own, and three programs share the metronome code. If they
-      # stop agreeing, this fails and GitHub emails you.
+      # The trainer and Neck Map Generator each work out the key of the day on their
+      # own, and three programs share the metronome code. If they stop agreeing, this
+      # fails and GitHub emails you.
       - name: Check the programs agree
         run: python3 sync_check.py
 

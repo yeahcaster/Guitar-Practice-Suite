@@ -2,17 +2,17 @@
 """
 Guitar Practice Suite: sync check
 
-Daily Practice Plan, Guitar Fretboard Trainer and Neck Map Generator each work
-out "today" on their own (the key of the day, the position, the triad strings and the
-chord of the day, built on the same note in all 3 of Daily Practice Plan's modes), so
-each one still runs by itself. They only agree because they use the same start date
-and the same lists. This checks that they still do. They also show the Key,
-Position and Chord of the Day in the same colors (DAY_COLORS); this checks those too.
+Guitar Fretboard Trainer (Daily Practice Plan is part of it) and Neck Map Generator
+each work out "today" on their own (the key of the day), so each one still runs by
+itself. They only agree because they use the same start date and the same keys.
+This checks that they still do. They also show the Key, Position and Chord of the
+Day in the same colors (DAY_COLORS); this checks those too, and that Daily Practice
+Plan's relative majors are 3 half steps up from the day's minor keys.
 
 Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same
 metronome code, between the lines "# ======== METRONOME: ..." and "# ======== END OF METRONOME".
-This checks that it's word for word the same in all three. Guitar Fretboard Trainer,
-Daily Practice Plan and Neck Map Generator have the same Segovia scales (the lines
+This checks that it's word for word the same in all three. Guitar Fretboard Trainer
+and Neck Map Generator have the same Segovia scales (the lines
 "# ======== SEGOVIA SCALES: ..." and "# ======== END OF SEGOVIA SCALES"); this checks
 those too.
 
@@ -38,7 +38,6 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DAILY = os.path.join(HERE, "daily_practice_plan", "daily_practice_plan.py")
 TRAINER = os.path.join(HERE, "fretboard_trainer", "fretboard_trainer.py")
 GENERATOR = os.path.join(HERE, "neck_map_generator", "neck_map_generator.py")
 METRONOME = os.path.join(HERE, "metronome", "metronome.py")
@@ -152,8 +151,7 @@ def metronome_block(path, start=METRO_START, end=METRO_END):
 def segovia_problems():
     out = []
     blocks = []
-    for label, path in (("Guitar Fretboard Trainer", TRAINER), ("Daily Practice Plan", DAILY),
-                        ("Neck Map Generator", GENERATOR)):
+    for label, path in (("Guitar Fretboard Trainer", TRAINER), ("Neck Map Generator", GENERATOR)):
         if not os.path.exists(path):
             continue
         b = metronome_block(path, SEG_START, SEG_END)
@@ -191,48 +189,26 @@ def metronome_problems():
 
 def main():
     problems = version_problems() + metronome_problems() + segovia_problems()
-    for path in (DAILY, TRAINER, GENERATOR):
+    for path in (TRAINER, GENERATOR):
         if not os.path.exists(path):
             print("Can't find %s" % os.path.relpath(path, HERE))
             return 1
 
-    daily_tree = load(DAILY)
-    d_top = assignments(daily_tree)
-    daily = {
-        "start date": d_top.get("REFERENCE_DATE"),
-        "keys": d_top.get("KEYS"),
-        "positions": d_top.get("FRET_POSITIONS"),
-        "triad string sets": [tuple(x) for x in d_top.get("STRING_SETS") or []],
-        "chords per key": len(d_top.get("major_sevenths") or []),
-        "Major mode chord of the day shift": d_top.get("MAJOR_CHORD_SHIFT"),
-    }
     trainer_top = assignments(load(TRAINER))
-    trainer = {
-        "start date": trainer_top.get("DAILY_START"),
-        "keys": trainer_top.get("DAILY_KEYS"),
-        "positions": trainer_top.get("DAILY_POSITIONS"),
-        "triad string sets": [tuple(x) for x in trainer_top.get("DAILY_STRING_SETS") or []],
-        "chords per key": trainer_top.get("DAILY_CHORDS"),
-        "Major mode chord of the day shift": trainer_top.get("DAILY_MAJOR_CHORD_SHIFT"),
-    }
+    trainer = {"start date": trainer_top.get("DAILY_START"), "keys": trainer_top.get("DAILY_KEYS"),
+               "of the day colors": trainer_top.get("DAY_COLORS")}
     gen_top = assignments(load(GENERATOR))
-    generator = {"start date": gen_top.get("DAILY_START"), "keys": gen_top.get("DAILY_KEYS")}
+    generator = {"start date": gen_top.get("DAILY_START"), "keys": gen_top.get("DAILY_KEYS"),
+                 "of the day colors": gen_top.get("DAY_COLORS")}
+    for k, v in generator.items():
+        if v != trainer[k]:
+            problems.append("Neck Map Generator's %s don't match Guitar Fretboard Trainer's:\n"
+                            "      Guitar Fretboard Trainer: %r\n      Neck Map Generator: %r" % (k, trainer[k], v))
 
-    # The "of the day" colors (Key, Position and Chord of the Day): the same everywhere.
-    daily["of the day colors"] = d_top.get("DAY_COLORS")
-    trainer["of the day colors"] = trainer_top.get("DAY_COLORS")
-    generator["of the day colors"] = gen_top.get("DAY_COLORS")
-
-    for label, other in (("Guitar Fretboard Trainer", trainer), ("Neck Map Generator", generator)):
-        for k, v in other.items():
-            if v != daily[k]:
-                problems.append("%s's %s don't match Daily Practice Plan's:\n      Daily Practice Plan: %r"
-                                "\n      %s: %r" % (label, k, daily[k], label, v))
-
-    # Major mode: the trainer and generator use the key 3 half steps above the
-    # minor key. Daily Practice Plan spells it out key by key; check it's the same notes.
-    rel = d_top.get("relative_major_key") or {}
-    for minor in daily["keys"] or []:
+    # Daily Practice Plan's Major mode uses the key 3 half steps above the minor key.
+    # It spells it out key by key; check it's the same notes.
+    rel = trainer_top.get("plan_relative_major_key") or {}
+    for minor in trainer["keys"] or []:
         if minor not in rel:
             problems.append("Daily Practice Plan has no relative major for %s." % minor)
         elif pitch_class(rel[minor]) != (pitch_class(minor) + 3) % 12:
@@ -244,13 +220,14 @@ def main():
         for p in problems:
             print("  - " + p)
         return 1
-    day = (datetime.date.today() - daily["start date"]).days
-    print("Daily Practice Plan, Guitar Fretboard Trainer and Neck Map Generator agree (the day and its "
-          "colors), the metronome code and the Segovia scales are the same everywhere, and the "
-          "version numbers match.")
+    day = (datetime.date.today() - trainer["start date"]).days
+    positions = trainer_top.get("DAILY_POSITIONS")
+    strings = trainer_top.get("DAILY_STRING_SETS")
+    print("Guitar Fretboard Trainer and Neck Map Generator agree (the day and its colors), the "
+          "metronome code and the Segovia scales are the same everywhere, and the version numbers match.")
     print("Today: %s minor, position %s fret, triads on %s." % (
-        daily["keys"][day % len(daily["keys"])], daily["positions"][day % len(daily["positions"])],
-        daily["triad string sets"][day % len(daily["triad string sets"])][0]))
+        trainer["keys"][day % len(trainer["keys"])], positions[day % len(positions)],
+        strings[day % len(strings)][0]))
     return 0
 
 

@@ -26,6 +26,12 @@ How it finds the programs:
     description   one line shown next to the name (optional)
     order   where it goes in the menu, lowest first (optional). Programs
             without one go after the numbered ones, A to Z.
+    args    words to start it with (optional): "args": ["plan"] runs
+            fretboard_trainer.py plan
+    also    more menu items from the same folder (optional): a list of
+            { "name", "description", "args", "order" }, each like the above
+            (its own "run" too, if it starts another file). Guitar Fretboard
+            Trainer uses it for Daily Practice Plan, which is part of it.
 
     Nothing in this file needs to change when a program is added, renamed or
     updated. The menu is built fresh every time it's shown.
@@ -55,7 +61,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.2"
+VERSION = "1.3"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,16 +70,41 @@ MANIFEST = "program.json"
 
 # ---------- Finding the programs ----------
 class Program(object):
-    def __init__(self, folder, name, description, script, order):
+    def __init__(self, folder, name, description, script, order, args=()):
         self.folder = folder
         self.name = name
         self.description = description
         self.script = script
         self.order = order
+        self.args = list(args)
+
+
+def read_entry(folder, info, run_default=""):
+    """One menu item from program.json (the file itself, or one of its "also" items).
+    Returns (Program, None) or (None, problem)."""
+    if not isinstance(info, dict):
+        return None, "program.json should be { ... } with a name and a run"
+    name = str(info.get("name") or "").strip()
+    run = str(info.get("run") or run_default).strip()
+    if not name or not run:
+        return None, 'program.json needs a "name" and a "run"'
+    script = os.path.join(folder, run)
+    if not os.path.isfile(script):
+        return None, "%s isn't in that folder" % run
+    args = info.get("args") or []
+    if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+        return None, '"args" in program.json should be a list, like ["plan"]'
+
+    order = info.get("order")
+    if isinstance(order, bool) or not isinstance(order, (int, float)):
+        order = None
+    description = str(info.get("description") or "").strip()
+    return Program(folder, name, description, script, order, args), None
 
 
 def read_program(folder):
-    """Read one folder's program.json. Returns (Program, None) or (None, problem)."""
+    """Read one folder's program.json. Returns ([Program, ...], None) or (None, problem):
+    the program, and any "also" items after it."""
     path = os.path.join(folder, MANIFEST)
     try:
         with open(path, encoding="utf-8-sig") as f:
@@ -82,22 +113,19 @@ def read_program(folder):
         return None, "program.json has a typo in it (%s)" % e
     except (IOError, OSError) as e:
         return None, "couldn't read program.json (%s)" % e
-    if not isinstance(info, dict):
-        return None, "program.json should be { ... } with a name and a run"
-
-    name = str(info.get("name") or "").strip()
-    run = str(info.get("run") or "").strip()
-    if not name or not run:
-        return None, 'program.json needs a "name" and a "run"'
-    script = os.path.join(folder, run)
-    if not os.path.isfile(script):
-        return None, "%s isn't in that folder" % run
-
-    order = info.get("order")
-    if isinstance(order, bool) or not isinstance(order, (int, float)):
-        order = None
-    description = str(info.get("description") or "").strip()
-    return Program(folder, name, description, script, order), None
+    program, problem = read_entry(folder, info)
+    if problem:
+        return None, problem
+    programs = [program]
+    also = info.get("also") or []
+    if not isinstance(also, list):
+        return None, '"also" in program.json should be a list of { ... }'
+    for item in also:
+        extra, problem = read_entry(folder, item, info.get("run") or "")
+        if problem:
+            return None, problem
+        programs.append(extra)
+    return programs, None
 
 
 def find_programs(base=HERE):
@@ -113,9 +141,9 @@ def find_programs(base=HERE):
         folder = os.path.join(base, entry)
         if entry.startswith(".") or not os.path.isfile(os.path.join(folder, MANIFEST)):
             continue
-        program, problem = read_program(folder)
-        if program:
-            programs.append(program)
+        found, problem = read_program(folder)
+        if found:
+            programs.extend(found)
         else:
             problems.append((entry, problem))
     programs.sort(key=lambda p: (p.order is None, p.order or 0, p.name.lower()))
@@ -301,9 +329,9 @@ def run_program(program):
     """Start the program in its own folder and wait for it to finish."""
     clear_screen()
     if program.script.lower().endswith((".py", ".pyw")):
-        command = [sys.executable, program.script]
+        command = [sys.executable, program.script] + program.args
     else:
-        command = [program.script]
+        command = [program.script] + program.args
     try:
         process = subprocess.Popen(command, cwd=program.folder)
     except OSError as e:

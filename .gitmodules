@@ -1,7 +1,3 @@
-[submodule "daily_practice_plan"]
-	path = daily_practice_plan
-	url = https://github.com/yeahcaster/Daily-Practice-Plan.git
-	branch = main
 [submodule "fretboard_trainer"]
 	path = fretboard_trainer
 	url = https://github.com/yeahcaster/Guitar-Fretboard-Trainer.git
