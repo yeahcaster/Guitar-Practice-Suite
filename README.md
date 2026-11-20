@@ -112,10 +112,6 @@ Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metrono
 
 [`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and lists) and on its colors, that the metronome code and the Segovia scales are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
-## Parked ideas
-
-[`PARKED_IDEAS.txt`](PARKED_IDEAS.txt) lists every idea and feature that's switched off or on hold, for all the programs, with where it lives and how to bring it back.
-
 ## Staying up to date
 
 This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow keeps those current: once a day, and whenever this repo changes, it moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`), and rebuilds the release zip. To run it right away, go to the **Actions** tab, pick **Update programs and build the download**, then **Run workflow**.
@@ -132,6 +128,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 1.2 | Nov 19, 2026 | In the programs: Guitar Fretboard Trainer 1.16 (ranks 6 and 7, drill 5's Play line, missed cards back before their round is over), Daily Practice Plan 2.8, Neck Map Generator 1.6 (`[Tab]` fills in names) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/579773ec29e6/launcher.py) |
 | 1.1 | Nov 19, 2026 | Andres Segovia's 24 scale fingerings in three programs, word for word the same (sync_check.py checks them): Guitar Fretboard Trainer 1.15 (drill 32, and Explore), Daily Practice Plan 2.7 and Neck Map Generator 1.5 (`[g]`) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/70af029cdf39/launcher.py) |
 | 1.0 | Nov 19, 2026 | Neck Map is now Neck Map Generator (in the `neck_map_generator` folder). In the programs: Daily Practice Plan 2.6, Guitar Fretboard Trainer 1.14, Neck Map Generator 1.3, Random Key Generator 7.2, Metronome 1.5 | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/71678a0fdf01/launcher.py) |
 | 0.9 | Nov 18, 2026 | Fretboard Generator is now Neck Map (in the `neck_map` folder), so "Fretboard" is only in the trainer's name; the menu just says `Open:`. In the programs: Guitar Fretboard Trainer 1.8 (its menu grouped by family: keys and scales, arpeggios, chords; cards that line up their labels; answers with the degrees over the notes), Neck Map 1.0 | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/a4c4c6909fce/launcher.py) |
