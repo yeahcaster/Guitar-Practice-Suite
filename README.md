@@ -5,7 +5,7 @@
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
-                         GUITAR PRACTICE SUITE 0.9
+                         GUITAR PRACTICE SUITE 1.3
                          ═════════════════════════
 
   [1]   Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
@@ -23,7 +23,7 @@ One launcher for all of the guitar practice programs. Press a program's number t
   Open:
 ```
 
-The menu sits in the middle of the window, with the title centered over it and a blank row between programs when there's room. In a narrow window a program's description goes under its name.
+The menu sits in the middle of the window, with the title centered over it and a blank row between programs when there's room. In a narrow window a program's description goes under its name. Daily Practice Plan is part of Guitar Fretboard Trainer (`[c]` on its menu), so `[1]` opens the trainer straight on it.
 
 ## The programs
 
@@ -31,7 +31,7 @@ Each program is its own repo too, so you can download just the one you want.
 
 | Program | What it does | Its own repo |
 | --- | --- | --- |
-| Daily Practice Plan | What to work on today, with harmonic context: the key of the day, a position, triad strings, the chords of the key, and the chord of the day drawn on its scale | [Daily Practice Plan](https://github.com/yeahcaster/Daily-Practice-Plan) |
+| Daily Practice Plan | What to work on today, with harmonic context: the key of the day, a position, triad strings, the chords of the key, and the chord of the day drawn on its scale. Part of Guitar Fretboard Trainer (`[c]` on its menu), so it comes with it | [Guitar Fretboard Trainer](https://github.com/yeahcaster/Guitar-Fretboard-Trainer#daily-practice-plan) |
 | Guitar Fretboard Trainer | Drills you play with the guitar in your hands: it says what to play, counts down while you find it, then shows the answer on a fretboard diagram. Ranks, review, stats, Explore and a metronome | [Guitar Fretboard Trainer](https://github.com/yeahcaster/Guitar-Fretboard-Trainer) |
 | Neck Map Generator | The fretboardgenerator.com fretboard in the terminal (it used to be called Fretboard Generator, then Neck Map), with the site's wrong notes fixed, a Modal Chord Chart, chords on the scale and a metronome | [Neck Map Generator](https://github.com/yeahcaster/Neck-Map-Generator) |
 | Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key: press for the next one, or turn on auto for a new key every few seconds | [Random Key Generator](https://github.com/yeahcaster/Random-Key-Generator) |
@@ -80,7 +80,15 @@ Every folder next to `launcher.py` that has a `program.json` in it is in the men
     "name": "Guitar Fretboard Trainer",
     "description": "Timed drills you play on the guitar: scales, arpeggios, theory, metronome",
     "run": "fretboard_trainer.py",
-    "order": 2
+    "order": 2,
+    "also": [
+        {
+            "name": "Daily Practice Plan",
+            "description": "Today's key, position, triads and chord of the day, on the neck",
+            "args": ["plan"],
+            "order": 1
+        }
+    ]
 }
 ```
 
@@ -90,6 +98,8 @@ Every folder next to `launcher.py` that has a `program.json` in it is in the men
 | `run` | The file to start, inside that folder. Required. A `.py` file runs with the same Python as the launcher. |
 | `description` | One line shown next to the name. Optional. |
 | `order` | Its place in the menu, lowest first. Optional: programs without one go after the numbered ones, A to Z. |
+| `args` | Words to start it with. Optional: `["plan"]` runs `fretboard_trainer.py plan`. |
+| `also` | More menu items from the same folder, each with its own `name`, `description`, `args` and `order` (and `run`, if it starts another file). Optional. |
 
 `launcher.py` never needs editing. The menu is built fresh every time it's shown, and if a `program.json` has a typo or points at a file that isn't there, the menu lists that folder under "Left out of the menu" with what's wrong.
 
@@ -106,11 +116,11 @@ The menu picks it up, and the next release zip includes it.
 
 ## Programs that work together
 
-Daily Practice Plan, Guitar Fretboard Trainer and Neck Map Generator share the same key of the day. The trainer's menu shows today's plan (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; Neck Map Generator's `[d]` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Daily Practice Plan's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th).
+Guitar Fretboard Trainer (with Daily Practice Plan in it) and Neck Map Generator share the same key of the day. The trainer's menu shows today's plan (key, position, triad strings, and the chord of the day with where it comes from) and its position drills suggest today's position; Neck Map Generator's `[d]` key jumps to today's key. Each program still works it out by itself, so each one still runs on its own. The chord of the day is built on the same note in all three of Daily Practice Plan's modes (natural minor's v is the relative major's iii, and harmonic minor raises its 7th).
 
-Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metronome, word for word: the code between the lines `# ======== METRONOME: ...` and `# ======== END OF METRONOME ========` is copied into each, so each program still runs on its own. A change made in one gets copied to the others. The same goes for Andres Segovia's 24 scale fingerings in Guitar Fretboard Trainer, Daily Practice Plan and Neck Map Generator (between `# ======== SEGOVIA SCALES: ...` and `# ======== END OF SEGOVIA SCALES ========`).
+Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metronome, word for word: the code between the lines `# ======== METRONOME: ...` and `# ======== END OF METRONOME ========` is copied into each, so each program still runs on its own. A change made in one gets copied to the others. The same goes for Andres Segovia's 24 scale fingerings in Guitar Fretboard Trainer (drill 32, Explore and Daily Practice Plan) and Neck Map Generator (between `# ======== SEGOVIA SCALES: ...` and `# ======== END OF SEGOVIA SCALES ========`).
 
-[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and lists) and on its colors, that the metronome code and the Segovia scales are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and keys) and on its colors, that the metronome code and the Segovia scales are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
 ## Staying up to date
 
@@ -128,6 +138,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 1.3 | Nov 19, 2026 | Daily Practice Plan is part of Guitar Fretboard Trainer 1.17 now (no `daily_practice_plan` folder), and its menu item opens the trainer straight on it; `program.json` can add more menu items (`also`) and start a program with words after it (`args`) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/5823675533d4/launcher.py) |
 | 1.2 | Nov 19, 2026 | In the programs: Guitar Fretboard Trainer 1.16 (ranks 6 and 7, drill 5's Play line, missed cards back before their round is over), Daily Practice Plan 2.8, Neck Map Generator 1.6 (`[Tab]` fills in names) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/579773ec29e6/launcher.py) |
 | 1.1 | Nov 19, 2026 | Andres Segovia's 24 scale fingerings in three programs, word for word the same (sync_check.py checks them): Guitar Fretboard Trainer 1.15 (drill 32, and Explore), Daily Practice Plan 2.7 and Neck Map Generator 1.5 (`[g]`) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/70af029cdf39/launcher.py) |
 | 1.0 | Nov 19, 2026 | Neck Map is now Neck Map Generator (in the `neck_map_generator` folder). In the programs: Daily Practice Plan 2.6, Guitar Fretboard Trainer 1.14, Neck Map Generator 1.3, Random Key Generator 7.2, Metronome 1.5 | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/71678a0fdf01/launcher.py) |
