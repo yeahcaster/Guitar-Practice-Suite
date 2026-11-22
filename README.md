@@ -120,7 +120,7 @@ Guitar Fretboard Trainer (with Daily Practice Plan in it) and Neck Map Generator
 
 Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metronome, word for word: the code between the lines `# ======== METRONOME: ...` and `# ======== END OF METRONOME ========` is copied into each, so each program still runs on its own. A change made in one gets copied to the others. The same goes for the 24 Segovia Scales in Guitar Fretboard Trainer (drill 32, Explore and Daily Practice Plan) and Neck Map Generator (between `# ======== SEGOVIA SCALES: ...` and `# ======== END OF SEGOVIA SCALES ========`).
 
-[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and keys) and on its colors, that the metronome code and the Segovia scales are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and keys) and on its colors, that Neck Map Generator's chord tone colors are Guitar Fretboard Trainer's own codes, that the metronome code and the Segovia scales are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
 
 ## Staying up to date
 
