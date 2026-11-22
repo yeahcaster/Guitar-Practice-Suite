@@ -61,7 +61,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.3"
+VERSION = "1.4"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -152,7 +152,10 @@ def find_programs(base=HERE):
 
 # ---------- Screen and keyboard ----------
 def clear_screen():
-    os.system("cls" if os.name == "nt" else "clear")
+    """A fresh screen, in a terminal only (in IDLE, or with the output going to a file,
+    there's no screen to clear)."""
+    if sys.stdout.isatty():
+        os.system("cls" if os.name == "nt" else "clear")
 
 
 def screen_size():
