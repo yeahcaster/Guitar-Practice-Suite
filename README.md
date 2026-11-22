@@ -5,7 +5,7 @@
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
-                         GUITAR PRACTICE SUITE 1.3
+                         GUITAR PRACTICE SUITE 1.4
                          ═════════════════════════
 
   [1]   Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
@@ -138,6 +138,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 1.4 | Nov 21, 2026 | The launcher clears the screen only in a real terminal (not in IDLE). In the programs: Guitar Fretboard Trainer 1.25 (the Logbook in Stats, the name under the empty board, cards in time sound like the metronome, smooth scrolling), Neck Map Generator 1.9 (Segovia Scales in an 80-column window) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/25ebd78bb513/launcher.py) |
 | 1.3 | Nov 19, 2026 | Daily Practice Plan is part of Guitar Fretboard Trainer 1.17 now (no `daily_practice_plan` folder), and its menu item opens the trainer straight on it; `program.json` can add more menu items (`also`) and start a program with words after it (`args`) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/5823675533d4/launcher.py) |
 | 1.2 | Nov 19, 2026 | In the programs: Guitar Fretboard Trainer 1.16 (ranks 6 and 7, drill 5's Play line, missed cards back before their round is over), Daily Practice Plan 2.8, Neck Map Generator 1.6 (`[Tab]` fills in names) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/579773ec29e6/launcher.py) |
 | 1.1 | Nov 19, 2026 | The 24 Segovia Scales in three programs, word for word the same (sync_check.py checks them): Guitar Fretboard Trainer 1.15 (drill 32, and Explore), Daily Practice Plan 2.7 and Neck Map Generator 1.5 (`[g]`) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/70af029cdf39/launcher.py) |
