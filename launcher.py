@@ -29,9 +29,13 @@ How it finds the programs:
     args    words to start it with (optional): "args": ["plan"] runs
             fretboard_trainer.py plan
     also    more menu items from the same folder (optional): a list of
-            { "name", "description", "args", "order" }, each like the above
-            (its own "run" too, if it starts another file). Guitar Fretboard
-            Trainer uses it for Daily Practice Plan, which is part of it.
+            { "name", "description", "args", "order", "key" }, each like the
+            above (its own "run" too, if it starts another file). Guitar
+            Fretboard Trainer uses it for Daily Practice Plan, which is part of it.
+    key     a letter that opens it too, besides its number (optional). It isn't
+            shown in the menu: it's the letter the programs already use for it,
+            for people who reach for it out of habit ([m] Metronome, [c] Daily
+            Practice Plan, as on the trainer's menu). Not q, which quits.
 
     Nothing in this file needs to change when a program is added, renamed or
     updated. The menu is built fresh every time it's shown.
@@ -61,7 +65,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.4"
+VERSION = "1.5"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -70,13 +74,14 @@ MANIFEST = "program.json"
 
 # ---------- Finding the programs ----------
 class Program(object):
-    def __init__(self, folder, name, description, script, order, args=()):
+    def __init__(self, folder, name, description, script, order, args=(), key=None):
         self.folder = folder
         self.name = name
         self.description = description
         self.script = script
         self.order = order
         self.args = list(args)
+        self.key = key          # a letter that opens it too (not shown in the menu)
 
 
 def read_entry(folder, info, run_default=""):
@@ -99,7 +104,10 @@ def read_entry(folder, info, run_default=""):
     if isinstance(order, bool) or not isinstance(order, (int, float)):
         order = None
     description = str(info.get("description") or "").strip()
-    return Program(folder, name, description, script, order, args), None
+    key = str(info.get("key") or "").strip().lower()
+    if len(key) != 1 or not key.isalpha() or key == "q":     # q quits: never a program's
+        key = None
+    return Program(folder, name, description, script, order, args, key), None
 
 
 def read_program(folder):
@@ -325,6 +333,9 @@ def pick(programs, single_keys):
             return "quit"
     if text.isdigit() and 1 <= int(text) <= len(programs):
         return programs[int(text) - 1]
+    for p in programs:                            # a program's own letter ("key" in its
+        if p.key and text.lower() == p.key:       # program.json), not shown in the menu
+            return p
     return None
 
 
