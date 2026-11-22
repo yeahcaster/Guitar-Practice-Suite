@@ -5,7 +5,7 @@
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
-                         GUITAR PRACTICE SUITE 1.4
+                         GUITAR PRACTICE SUITE 1.5
                          ═════════════════════════
 
   [1]   Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
@@ -23,7 +23,7 @@ One launcher for all of the guitar practice programs. Press a program's number t
   Open:
 ```
 
-The menu sits in the middle of the window, with the title centered over it and a blank row between programs when there's room. In a narrow window a program's description goes under its name. Daily Practice Plan is part of Guitar Fretboard Trainer (`[c]` on its menu), so `[1]` opens the trainer straight on it.
+The menu sits in the middle of the window, with the title centered over it and a blank row between programs when there's room. In a narrow window a program's description goes under its name. Daily Practice Plan is part of Guitar Fretboard Trainer (`[c]` on its menu), so `[1]` opens the trainer straight on it. Out of habit you can also press the letter a program already uses for it: `[c]` opens Daily Practice Plan and `[m]` the Metronome, as on the trainer's menu. They aren't shown, so the menu stays just the numbers (each comes from `key` in that program's `program.json`).
 
 ## The programs
 
@@ -99,7 +99,8 @@ Every folder next to `launcher.py` that has a `program.json` in it is in the men
 | `description` | One line shown next to the name. Optional. |
 | `order` | Its place in the menu, lowest first. Optional: programs without one go after the numbered ones, A to Z. |
 | `args` | Words to start it with. Optional: `["plan"]` runs `fretboard_trainer.py plan`. |
-| `also` | More menu items from the same folder, each with its own `name`, `description`, `args` and `order` (and `run`, if it starts another file). Optional. |
+| `also` | More menu items from the same folder, each with its own `name`, `description`, `args`, `order` and `key` (and `run`, if it starts another file). Optional. |
+| `key` | A letter that opens it too, besides its number, not shown in the menu: the letter the programs already use for it (`"m"` for the Metronome, `"c"` for Daily Practice Plan). Optional; never `q`, which quits. |
 
 `launcher.py` never needs editing. The menu is built fresh every time it's shown, and if a `program.json` has a typo or points at a file that isn't there, the menu lists that folder under "Left out of the menu" with what's wrong.
 
@@ -138,6 +139,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 1.5 | Nov 22, 2026 | `[c]` opens Daily Practice Plan and `[m]` the Metronome, not shown in the menu (`key` in `program.json`). In the programs: Guitar Fretboard Trainer 1.39 (help sorted by option or key, Settings and Stats as tables, today's time under a card, the metronome in Daily Practice Plan), Neck Map Generator 1.15 (help sorted by option or key) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/3f9c77ba99d7/launcher.py) |
 | 1.4 | Nov 21, 2026 | The launcher clears the screen only in a real terminal (not in IDLE). In the programs: Guitar Fretboard Trainer 1.25 (the Logbook in Stats, the name under the empty board, cards in time sound like the metronome, smooth scrolling), Neck Map Generator 1.9 (Segovia Scales in an 80-column window) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/25ebd78bb513/launcher.py) |
 | 1.3 | Nov 19, 2026 | Daily Practice Plan is part of Guitar Fretboard Trainer 1.17 now (no `daily_practice_plan` folder), and its menu item opens the trainer straight on it; `program.json` can add more menu items (`also`) and start a program with words after it (`args`) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/5823675533d4/launcher.py) |
 | 1.2 | Nov 19, 2026 | In the programs: Guitar Fretboard Trainer 1.16 (ranks 6 and 7, drill 5's Play line, missed cards back before their round is over), Daily Practice Plan 2.8, Neck Map Generator 1.6 (`[Tab]` fills in names) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/579773ec29e6/launcher.py) |
