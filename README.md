@@ -127,7 +127,7 @@ GitHub turns off daily workflows in a repo that has had no commits for 60 days. 
 
 ## License
 
-MIT (see [LICENSE](LICENSE)): free to use, change and share, as long as the copyright notice (yeahcaster) stays with it.
+All rights reserved (see [LICENSE](LICENSE)). If you were given access, you can use it for your own practice, but not share, publish or sell it, or a changed version of it, without permission.
 
 ## Versions
 

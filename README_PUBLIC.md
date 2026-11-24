@@ -12,6 +12,9 @@ way, and newer there than here):
 4. In "Adding a program": "The menu picks it up, and the next release zip includes it."
 5. In "Keeping the programs in step": "It runs on GitHub before every download is built,
    and you can run it yourself with `python sync_check.py`."
+6. The License section's MIT wording (it's below), and LICENSE back to the MIT
+   license (the last MIT one: git show 825767577fe3:LICENSE). They went to all rights
+   reserved on Nov 24, 2026.
 
 And on GitHub, in About (the gear by it): Website back to
   https://github.com/yeahcaster/Guitar-Practice-Suite/releases/download/latest/Guitar-Practice-Suite.zip
