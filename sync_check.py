@@ -16,8 +16,10 @@ Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same
 metronome code, between the lines "# ======== METRONOME: ..." and "# ======== END OF METRONOME".
 This checks that it's word for word the same in all three. Guitar Fretboard Trainer
 and Neck Map Generator have the same Segovia scales (the lines
-"# ======== SEGOVIA SCALES: ..." and "# ======== END OF SEGOVIA SCALES"); this checks
-those too.
+"# ======== SEGOVIA SCALES: ..." and "# ======== END OF SEGOVIA SCALES"), and the same
+chord homes, every scale a chord fits inside, for the "Also inside:" line under a chord
+drawn on a scale (the lines "# ======== CHORD HOMES: ..." and "# ======== END OF CHORD
+HOMES"); this checks those too.
 
 It also checks version numbers: a program with a VERSION in its code (the one it
 shows on screen) must have that version at the top of its README's version list
@@ -48,6 +50,8 @@ METRO_START = "# ======== METRONOME: the same in every program that has one ====
 METRO_END = "# ======== END OF METRONOME ========"
 SEG_START = "# ======== SEGOVIA SCALES: the same in every program that has one ========"
 SEG_END = "# ======== END OF SEGOVIA SCALES ========"
+HOMES_START = "# ======== CHORD HOMES: the same in every program that has one ========"
+HOMES_END = "# ======== END OF CHORD HOMES ========"
 
 NATURAL = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -151,21 +155,32 @@ def metronome_block(path, start=METRO_START, end=METRO_END):
     return text[text.index(start):text.index(end)]
 
 
-def segovia_problems():
+def shared_problems(start, end, what, marker):
+    """A block the trainer and Neck Map Generator share word for word: missing, or not
+    the same in both."""
     out = []
     blocks = []
     for label, path in (("Guitar Fretboard Trainer", TRAINER), ("Neck Map Generator", GENERATOR)):
         if not os.path.exists(path):
             continue
-        b = metronome_block(path, SEG_START, SEG_END)
+        b = metronome_block(path, start, end)
         if b is None:
-            out.append("%s doesn't have the shared Segovia scales (the SEGOVIA SCALES lines)." % label)
+            out.append("%s doesn't have the shared %s (the %s lines)." % (label, what, marker))
         else:
             blocks.append((label, b))
     for label, b in blocks[1:]:
         if b != blocks[0][1]:
-            out.append("The Segovia scales in %s aren't the same as in %s." % (label, blocks[0][0]))
+            out.append("The %s in %s aren't the same as in %s." % (what, label, blocks[0][0]))
     return out
+
+
+def segovia_problems():
+    return shared_problems(SEG_START, SEG_END, "Segovia scales", "SEGOVIA SCALES")
+
+
+def homes_problems():
+    """The chord homes: every scale a chord fits inside (the "Also inside:" line)."""
+    return shared_problems(HOMES_START, HOMES_END, "chord homes", "CHORD HOMES")
 
 
 def metronome_problems():
@@ -191,7 +206,7 @@ def metronome_problems():
 
 
 def main():
-    problems = version_problems() + metronome_problems() + segovia_problems()
+    problems = version_problems() + metronome_problems() + segovia_problems() + homes_problems()
     for path in (TRAINER, GENERATOR):
         if not os.path.exists(path):
             print("Can't find %s" % os.path.relpath(path, HERE))
@@ -236,7 +251,8 @@ def main():
     positions = trainer_top.get("DAILY_POSITIONS")
     strings = trainer_top.get("DAILY_STRING_SETS")
     print("Guitar Fretboard Trainer and Neck Map Generator agree (the day and its colors, the chord tone colors), the "
-          "metronome code and the Segovia scales are the same everywhere, and the version numbers match.")
+          "metronome code, the Segovia scales and the chord homes are the same everywhere, and the version numbers "
+          "match.")
     print("Today: %s minor, position %s fret, triads on %s." % (
         trainer["keys"][day % len(trainer["keys"])], positions[day % len(positions)],
         strings[day % len(strings)][0]))
