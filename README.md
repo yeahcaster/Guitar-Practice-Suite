@@ -1,7 +1,5 @@
 # Guitar Practice Suite
 
-**[Download](https://github.com/yeahcaster/Guitar-Practice-Suite/releases/download/latest/Guitar-Practice-Suite.zip)** (the launcher and every program, ready to run; needs Python 3)
-
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
@@ -27,7 +25,7 @@ The menu sits in the middle of the window, with the title centered over it and a
 
 ## The programs
 
-Each program is its own repo too, so you can download just the one you want.
+Each program is its own repo too, and runs on its own.
 
 | Program | What it does | Its own repo |
 | --- | --- | --- |
@@ -37,19 +35,17 @@ Each program is its own repo too, so you can download just the one you want.
 | Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key: press for the next one, or turn on auto for a new key every few seconds | [Random Key Generator](https://github.com/yeahcaster/Random-Key-Generator) |
 | Metronome | A desk metronome in the terminal: tempo in pendulum steps, beats and rhythms, tap tempo, volume, a swinging pendulum | [Metronome](https://github.com/yeahcaster/Metronome) |
 
-## Download
+## Getting it
 
-**Everything:** download **Guitar-Practice-Suite.zip** from the [newest release](https://github.com/yeahcaster/Guitar-Practice-Suite/releases/latest). It has the launcher and every program, ready to run.
-
-Don't use the green **Code > Download ZIP** button on this page, or the "Source code" files on the release. Each program lives in its own repo (as a git submodule), and GitHub leaves submodules out of those downloads, so you'd get empty program folders.
-
-With git:
+The repos are private for now, so you need to be signed in to GitHub with access to this repo and to each program's repo (each program is its own repo, linked in here as a git submodule). Then:
 
 ```
 git clone --recurse-submodules https://github.com/yeahcaster/Guitar-Practice-Suite
 ```
 
-**Just one program:** go to its repo in the table above.
+Don't use the green **Code > Download ZIP** button on this page: GitHub leaves submodules out of it, so you'd get empty program folders. The release zip is from Nov 20, 2026, before the repos went private, and isn't rebuilt while they're private (see [Staying up to date](#staying-up-to-date)), so its programs are old versions.
+
+**Just one program:** its own repo, in the table above.
 
 ## Running it
 
@@ -113,7 +109,7 @@ Every folder next to `launcher.py` that has a `program.json` in it is in the men
 git submodule add -b main https://github.com/yeahcaster/NEW-REPO.git new_folder_name
 ```
 
-The menu picks it up, and the next release zip includes it.
+The menu picks it up.
 
 ## Programs that work together
 
@@ -121,7 +117,7 @@ Guitar Fretboard Trainer (with Daily Practice Plan in it) and Neck Map Generator
 
 Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metronome, word for word: the code between the lines `# ======== METRONOME: ...` and `# ======== END OF METRONOME ========` is copied into each, so each program still runs on its own. A change made in one gets copied to the others. The same goes for the 24 Segovia Scales in Guitar Fretboard Trainer (drill 32, Explore and Daily Practice Plan) and Neck Map Generator (between `# ======== SEGOVIA SCALES: ...` and `# ======== END OF SEGOVIA SCALES ========`), and for the chord homes in both, every scale a chord fits inside, for the `Also inside:` line under a chord drawn on a scale (between `# ======== CHORD HOMES: ...` and `# ======== END OF CHORD HOMES ========`).
 
-[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and keys) and on its colors, that Neck Map Generator's chord tone colors are Guitar Fretboard Trainer's own codes, that the metronome code, the Segovia scales and the chord homes are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. It runs on GitHub before every download is built, and you can run it yourself with `python sync_check.py`.
+[`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and keys) and on its colors, that Neck Map Generator's chord tone colors are Guitar Fretboard Trainer's own codes, that the metronome code, the Segovia scales and the chord homes are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. Run it yourself with `python sync_check.py` (on GitHub it runs before the release zip is built, when that's switched on).
 
 ## Staying up to date
 
