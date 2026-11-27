@@ -3,7 +3,7 @@
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
-                         GUITAR PRACTICE SUITE 1.5
+                         GUITAR PRACTICE SUITE 1.6
                          ═════════════════════════
 
   [1]   Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
