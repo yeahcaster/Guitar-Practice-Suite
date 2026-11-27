@@ -119,9 +119,11 @@ Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metrono
 
 [`sync_check.py`](sync_check.py) checks all of that: that the programs agree on the day (same start date and keys) and on its colors, that Neck Map Generator's chord tone colors are Guitar Fretboard Trainer's own codes, that the metronome code, the Segovia scales and the chord homes are the same everywhere, and that each program's version in its code (the one it shows on screen) is the top row of its README's version table. Run it yourself with `python sync_check.py` (on GitHub it runs before the release zip is built, when that's switched on).
 
+[`selftest.py`](selftest.py) is for whoever works on the programs (it isn't in the zip). It builds every card of every drill and checks it shows only its chord's or scale's notes, checks the theory (keys, scales, the diatonic chords, every arpeggio shape), the data files and the drill renames, and runs every drill, its study mode, Mix, Review and every screen of each program on scripted keys at different window sizes. Everything runs on copies in a temp folder, so your practice data is never touched. `python selftest.py` runs it all (a few minutes), `--quick` the fast checks, `--data DIR` the trainer's checks on a copy of the practice data in DIR. On GitHub it runs after the sync check.
+
 ## Staying up to date
 
-This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`), and rebuilds the release zip. It's switched off for now, while the program repos are private (this repo's own token can't read them); the file says how to turn the daily and on-change runs back on.
+This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`) and pass the self-test (`selftest.py`), and rebuilds the release zip. It's switched off for now, while the program repos are private (this repo's own token can't read them); the file says how to turn the daily and on-change runs back on.
 
 GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
 

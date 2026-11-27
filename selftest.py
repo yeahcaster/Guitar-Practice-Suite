@@ -1,0 +1,599 @@
+#!/usr/bin/env python3
+"""Guitar Practice Suite self-test, for whoever works on the programs (it isn't in the zip).
+
+    python3 selftest.py              every check (a few minutes)
+    python3 selftest.py --quick      the fast ones (about a minute)
+    python3 selftest.py --data DIR   the trainer's checks run on a copy of DIR's practice data
+    python3 selftest.py --only NAME  just the checks whose names have NAME in them
+
+Run it in the suite's folder, with each program in its own folder next to it (the PC's
+practice_programs folder, or the suite repo with its submodules). Nothing there is
+touched: every check that runs a program runs a copy of it, in a temp folder. The
+sessions (drills, study mode, Mix, Review, every menu screen) run without a terminal,
+on scripted keys. Prints what failed and exits 1, or exits 0 when everything passed.
+
+What it checks, so a change that breaks something is caught before it's installed:
+  trainer   the drills file; every card of every drill builds, under different settings,
+            and shows only its chord's or scale's notes; every arpeggio shape has every
+            chord tone; the diatonic chords of each family; Daily Practice Plan's tables;
+            the drill renames; the data files (an unreadable progress file is kept, the
+            history reads the same however it grows); then every drill, its study mode,
+            Mix, Review and every menu screen, run on random keys at different window sizes
+  nmg       every root with every scale and chord; its screen on random keys and commands
+  metronome its screen on random keys
+  rkg       its screen on random keys
+  launcher  finding the programs, and what it does with a broken program.json
+  sync      sync_check.py
+"""
+
+import argparse
+import csv
+import importlib.util
+import io
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROGRAMS = {"trainer": ("fretboard_trainer", "fretboard_trainer.py"),
+            "nmg": ("neck_map_generator", "neck_map_generator.py"),
+            "metronome": ("metronome", "metronome.py"),
+            "rkg": ("random_key_generator", "random_key_generator.py")}
+SIZES = [(80, 24), (100, 30), (140, 45), (220, 60)]
+
+
+# ---------------------------------------------------------------------------------------
+# Running a program: a copy in a temp folder, imported, with scripted keys
+
+def sandbox(prog, data=None, settings=""):
+    """A temp folder with a copy of the program (and the trainer's drills file, or a copy
+    of data's practice files). settings: lines added to the settings file."""
+    folder, script = PROGRAMS[prog]
+    d = tempfile.mkdtemp(prefix="selftest-%s-" % prog)
+    shutil.copy(os.path.join(HERE, folder, script), d)
+    if prog == "trainer":
+        if data:
+            for f in os.listdir(data):
+                if f.startswith("fretboard_") and not f.endswith(".py") and ".unreadable-" not in f:
+                    shutil.copy(os.path.join(data, f), d)
+        elif os.path.exists(os.path.join(HERE, folder, "fretboard_drills.txt")):
+            shutil.copy(os.path.join(HERE, folder, "fretboard_drills.txt"), d)
+    if settings:
+        name = {"trainer": "fretboard_settings.txt", "nmg": "neck_map_generator_settings.txt",
+                "metronome": "metronome_settings.txt", "rkg": "random_key_generator_settings.txt"}[prog]
+        with open(os.path.join(d, name), "a", encoding="utf-8") as fh:
+            fh.write("\n" + settings + "\n")
+    return d, os.path.join(d, script)
+
+
+def load(path, name="prog"):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[name] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+class KeysRanOut(BaseException):
+    """The scripted keys are used up: the session got to the end of its script."""
+
+
+class Null(io.TextIOBase):
+    def write(self, s):
+        return len(s)
+
+    def flush(self):
+        pass
+
+    def isatty(self):
+        return True
+
+
+class FakeStdin(io.TextIOBase):
+    def isatty(self):
+        return True
+
+    def readline(self, *a):
+        raise KeysRanOut()
+
+
+USED = [0]
+
+
+def headless(mod, keys, width, height):
+    """mod's terminal, faked: the size given, and keys from the list (then KeysRanOut)."""
+    keys = iter(keys)
+    T = getattr(mod, "TERM", None)
+    name = getattr(T, "_name", None)             # a program's own names for keys (NMG: ENTER, ESC)
+
+    def next_key(*_a, **_k):
+        try:
+            k = next(keys)
+        except StopIteration:
+            raise KeysRanOut()
+        USED[0] += 1
+        return name(k) if name and len(k) == 1 else k
+    if T is not None:
+        T.idle, T.tty, T.ansi = False, True, True
+        T.width, T.height = (lambda: width), (lambda: height)
+        T.raw_on = T.raw_off = lambda *a, **k: None
+        T._get_key = next_key
+    return next_key
+
+
+def fuzz(rng, pool, n):
+    return [rng.choice(pool) for _ in range(n)]
+
+
+TRAINER_KEYS = (["\r"] * 8 + [" "] * 6 + list("pancrseufimq+-<>gtkb;'0123456789hvlowxyd?") +
+                ["\x7f", "\x1b", "UP", "DOWN", "LEFT", "RIGHT", "PGUP", "PGDN", "F12"])
+TRAINER_COMMANDS = ["Cmaj7", "G dorian", "Abm7b5 root 4", "C7#5 root 6", "D melodic minor", "F#m(maj7)",
+                    "Bb lydian dominant", "E harmonic minor 3nps", "xyz", "Cmaj7 root 9", "today", "Am7",
+                    "C major pentatonic", "Eb blues", "Gdim7 root 2"]
+
+
+def child(prog, flow, seed, data):
+    """One session, in its own process: build the script, run it, report."""
+    rng = random.Random(seed)
+    width, height = SIZES[seed % len(SIZES)]
+    dev = "developer = yes\nguitars = Les Paul, Telecaster\nguitar = Les Paul" if seed % 2 else ""
+    d, path = sandbox(prog, data, dev if prog == "trainer" else "")
+    os.chdir(d)
+    sys.argv = [path]
+    keys = []
+    if prog == "trainer":
+        kind, _, arg = flow.partition(":")
+        if kind == "drill":
+            keys = list(arg) + ["\r", " ", "1", "p"] + fuzz(rng, TRAINER_KEYS, 140)
+        elif kind == "study":
+            keys = list(arg) + ["\r", "s"] + ["\r"] * 12 + fuzz(rng, TRAINER_KEYS, 60)
+        elif kind == "screen":
+            keys = [arg]
+            if arg == "e":
+                for c in rng.sample(TRAINER_COMMANDS, 6):
+                    keys += list(c) + ["\r"] + fuzz(rng, ["UP", "DOWN", "LEFT", "RIGHT", "a", "\x7f"], 4)
+            keys += fuzz(rng, TRAINER_KEYS, 80)
+        elif kind == "plan":
+            sys.argv = [path, "plan"]
+            keys = fuzz(rng, TRAINER_KEYS + ["1", "2", "3", "4"] * 3, 120)
+    elif prog == "nmg":
+        pool = list("abcdefgkmnostvwxz123<>,.?[]{};'") + ["\r", " ", "\x7f", "UP", "DOWN", "LEFT", "RIGHT",
+                                                          "PGUP", "PGDN"]
+        cmds = ["C major", "G7", "Ab dorian", "today", "chord of the day", "over 2 5 1", "bpm 140",
+                "Bb melodic minor", "F# altered", "C/E", "help", "xyz", "Dbmaj7", "B locrian", "E## major"]
+        for _ in range(12):
+            keys += ["\r"] + list(rng.choice(cmds)) + ["\r"] + fuzz(rng, pool, 25)
+    elif prog == "metronome":
+        keys = fuzz(rng, list("bt;'0123456789+-?amsvq ") + ["\r", "UP", "DOWN", "LEFT", "RIGHT", "\x7f"], 200)
+    elif prog == "rkg":
+        keys = fuzz(rng, list(" anrstq?0123456789+-") + ["\r", "LEFT", "RIGHT", "\x1b"], 150)
+    sys.stdout, sys.stdin = Null(), FakeStdin()
+    try:
+        mod = load(path, "prog")
+        next_key = headless(mod, keys, width, height)
+        if prog == "rkg":
+            mod.Keys.get = lambda self, timeout=None: next_key()
+            mod.Keys.on = mod.Keys.off = lambda self: None
+        if hasattr(mod, "METRO"):
+            mod.METRO.play_click = lambda *a, **k: None
+        runs = 0
+        while True:                              # quit early ([q] on the menu)? start it again
+            runs += 1
+            try:
+                mod.main()
+            except SystemExit:
+                pass
+            except BaseException as e:
+                if type(e).__name__ != "QuitAll":
+                    raise
+            if runs > 60:
+                break
+        result = "ok"
+    except KeysRanOut:
+        result = "ok"
+    except BaseException as e:
+        result = "".join(traceback.format_exception(type(e), e, e.__traceback__)[-6:])
+    sys.stdout, sys.stdin = sys.__stdout__, sys.__stdin__
+    print(json.dumps({"flow": flow, "seed": seed, "size": [width, height], "result": result,
+                      "keys": "%d of %d" % (USED[0], len(keys))}))
+    shutil.rmtree(d, ignore_errors=True)
+
+
+USED_BY = []          # (program, flow, seed, "keys used of keys"): --verbose shows them
+
+
+def run_children(prog, flows, data, jobs=6, timeout=240):
+    """Each (flow, seed) in its own process, a few at a time. Returns the failures."""
+    fails, running, todo = [], [], list(flows)
+    while todo or running:
+        while todo and len(running) < jobs:
+            flow, seed = todo.pop(0)
+            args = [sys.executable, os.path.abspath(__file__), "--child", prog, flow, str(seed)]
+            if data:
+                args += ["--data", data]
+            running.append((flow, seed, time.time(), subprocess.Popen(
+                args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)))
+        for item in list(running):
+            flow, seed, t0, p = item
+            if p.poll() is None and time.time() - t0 < timeout:
+                continue
+            running.remove(item)
+            if p.poll() is None:
+                p.kill()
+                fails.append("%s %s (seed %d): still running after %ds" % (prog, flow, seed, timeout))
+                continue
+            out, err = p.communicate()
+            line = (out.strip().splitlines() or [""])[-1]
+            try:
+                got = json.loads(line)
+                res = got["result"]
+                USED_BY.append((prog, flow, seed, got.get("keys")))
+            except ValueError:
+                res = (err or out)[-1500:]
+            if res != "ok":
+                fails.append("%s %s (seed %d):\n%s" % (prog, flow, seed, res))
+        time.sleep(0.05)
+    return fails
+
+
+# ---------------------------------------------------------------------------------------
+# The checks
+
+CHECKS = []
+
+
+def check(name, quick=True):
+    def wrap(fn):
+        CHECKS.append((name, quick, fn))
+        return fn
+    return wrap
+
+
+def trainer(data=None, settings=""):
+    d, path = sandbox("trainer", data, settings)
+    os.chdir(d)
+    ft = load(path, "ft_%d" % len(sys.modules))
+    ft.load_settings()
+    return ft, d
+
+
+@check("trainer drills file")
+def _drills(args):
+    ft, d = trainer()
+    bad = []
+    shipped = os.path.join(d, "fretboard_drills.txt")
+    if os.path.exists(shipped):
+        with open(shipped, encoding="utf-8") as fh:
+            if fh.read() != ft.DEFAULT_DRILLS:
+                bad.append("fretboard_drills.txt isn't the same as DEFAULT_DRILLS")
+    drills = ft.load_drills()
+    if ft.DRILLS_ERROR[0]:
+        bad.append("drills file: " + ft.DRILLS_ERROR[0])
+    names = [P.name for P in drills]
+    if len(names) != len(set(names)):
+        bad.append("two drills with one name")
+    R = ft.RENAMED_DRILLS
+    if set(R.values()) & set(R):
+        bad.append("a rename's new name is also an old name: %s" % sorted(set(R.values()) & set(R)))
+    for new in set(R.values()):
+        if new not in names:
+            bad.append("a rename points at a drill that isn't there: " + new)
+    for a in ft.ADDED_DRILLS:
+        if "[%s]" % a not in ft.DEFAULT_DRILLS:
+            bad.append("ADDED_DRILLS names a drill that isn't there: " + a)
+    return bad
+
+
+def all_cards(ft, seed=3):
+    """(drill name, spec) for every card of every drill and every choice."""
+    for P in ft.load_drills():
+        for pick in (P.choices() or [None]):
+            V = P.variant(pick) if pick else P
+            gen = ft.GENERATORS.get(V.get("type"))
+            if gen is None:
+                continue
+            for spec, _ in gen(random.Random(seed), V, {"lo": 5, "span": 4}):
+                yield V.name, spec
+
+
+@check("trainer every card builds and shows only its notes", quick=False)
+def _cards(args):
+    ft, _ = trainer(args.data)
+    bad, n = [], 0
+    combos = [dict(labels="degrees", whole_neck=False, whole_neck_boxes=False, cross_train=False,
+                   rear_pattern=False, sevenths=False, blue_notes=False),
+              dict(labels="notes", whole_neck=True, whole_neck_boxes=True, cross_train=True,
+                   rear_pattern=True, sevenths=True, blue_notes=True)]
+    for name, spec in all_cards(ft):
+        for i, combo in enumerate(combos):
+            ft.SETTINGS.update(combo)
+            try:
+                c = ft.build_card(spec)
+            except Exception:
+                bad.append("%s %s: %s" % (name, spec, traceback.format_exc().splitlines()[-1]))
+                continue
+            n += 1
+            if i or not c.neck_tones:
+                continue
+            pcs = {note.pc for _, note in c.neck_tones}
+            for d in c.diagrams or []:
+                for (s, f), m in d.marks.items():
+                    if m.get("xt") or m.get("style") in ("dim", "scale", "neck"):
+                        continue
+                    if (ft.OPEN_MIDI[s] + f) % 12 not in pcs:
+                        bad.append("%s %s: string %d fret %d isn't the card's note" % (name, spec, s, f))
+                        break
+    if n < 1000:
+        bad.append("only %d cards built" % n)
+    return bad[:20]
+
+
+@check("trainer arpeggio shapes")
+def _shapes(args):
+    ft, _ = trainer()
+    bad = []
+    for q in sorted(set(ft.QUALITY_NAMES)):
+        for rs in (6, 5, 4, 3, 2):
+            for pc in range(12):
+                root = ft.root_for(pc, q)
+                tones = ft.chord_notes(root, q)
+                d, r, st = ft.arp_shape(rs, root, tones)
+                pcs = {n.pc for _, n in tones}
+                have = {(ft.OPEN_MIDI[s] + f) % 12 for (s, f) in d.marks}
+                what = "%s%s from string %d" % (root, q, rs)
+                if pcs - have:
+                    bad.append(what + ": missing chord tones")
+                if have - pcs:
+                    bad.append(what + ": a note that isn't a chord tone")
+                if not any(s == rs and (ft.OPEN_MIDI[s] + f) % 12 == root.pc for (s, f) in d.marks):
+                    bad.append(what + ": no root on its string")
+                if d.hi - d.lo + 1 > ft.SHAPE_MAX_SPAN:
+                    bad.append(what + ": %d frets wide" % (d.hi - d.lo + 1))
+    return bad[:20]
+
+
+@check("trainer theory: keys, scales, diatonic chords, plan tables")
+def _theory(args):
+    ft, _ = trainer()
+    bad = []
+    expect = {"major": ["maj7", "m7", "m7", "maj7", "7", "m7", "m7b5"],
+              "harmonic_minor": ["mMaj7", "m7b5", "maj7#5", "m7", "7", "maj7", "dim7"],
+              "melodic_minor": ["mMaj7", "m7", "maj7#5", "7", "7", "m7b5", "m7b5"]}
+    for fam, exp in expect.items():
+        for pc in range(12):
+            key = ft.key_note(pc, fam)
+            got = [ft.diatonic(key, ft.FAMILY[fam], i, True)[1] for i in range(7)]
+            if got != exp:
+                bad.append("%s %s: %s" % (key, fam, got))
+            notes = [str(ft.diatonic(key, ft.FAMILY[fam], i, True)[0]) for i in range(7)]
+            if len({n[0] for n in notes}) != 7:
+                bad.append("%s %s spelled with a letter twice: %s" % (key, fam, notes))
+    sig = {"C": 0, "G": 1, "D": 2, "A": 3, "E": 4, "B": 5, "F#": 6, "C#": 7,
+           "F": -1, "Bb": -2, "Eb": -3, "Ab": -4, "Db": -5, "Gb": -6, "Cb": -7}
+    for k, n in sig.items():
+        sc = [str(ft.diatonic(ft.parse_note(k), ft.MAJOR, i, True)[0]) for i in range(7)]
+        if sum(x.count("#") for x in sc) - sum(x[1:].count("b") for x in sc) != n:
+            bad.append("%s major's key signature" % k)
+    tables = {"natural_minor": (ft.SCALES["aeolian"], ft.plan_natural_minor_scales),
+              "harmonic_minor": (ft.FAMILY["harmonic_minor"], ft.plan_harmonic_minor_scales),
+              "melodic_minor": (ft.FAMILY["melodic_minor"], ft.plan_melodic_minor_scales),
+              "major": (ft.MAJOR, ft.plan_major_scales)}
+    for mode, (toks, scales) in tables.items():
+        for k, sc in scales.items():
+            if mode == "major" and k in ("G#", "D#"):      # spelled as Ab and Eb on purpose
+                continue
+            comp = [str(ft.diatonic(ft.parse_note(k), toks, i, True)[0]) for i in range(7)]
+            if comp != sc:
+                bad.append("plan %s %s: %s, should be %s" % (mode, k, sc, comp))
+    import datetime
+    for n in range(12):
+        t = ft.today_plan(datetime.date(2026, 11, 25) + datetime.timedelta(days=n))
+        c = ft.chord_of_the_day(t)
+        groups = ft.day_chord_groups(t, c)
+        if groups[0][2][0] != "natural" or not 2 <= len(groups) <= 3:
+            bad.append("chord of the day %s: %s" % (t["date"], groups))
+    return bad
+
+
+@check("trainer Mix and Review cards")
+def _sessions(args):
+    ft, _ = trainer(args.data)
+    bad = []
+    items = [(spec, "x", name) for name, spec in list(all_cards(ft))[:400]]
+    try:
+        ft.drill_sevenths(items)
+        ft.drill_sevenths([(s, h) for s, h, _ in items])
+    except Exception:
+        bad.append("drill_sevenths: " + traceback.format_exc().splitlines()[-1])
+    try:
+        for _, spec, drill, why in ft.weak_items(10 ** 6):
+            ft.build_card(json.loads(spec))
+    except Exception:
+        bad.append("Review's cards: " + traceback.format_exc().splitlines()[-1])
+    return bad
+
+
+@check("trainer data files")
+def _data(args):
+    bad = []
+    ft, d = trainer(args.data)
+    prog = os.path.join(d, "fretboard_progress.json")
+    with open(prog, "w", encoding="utf-8") as fh:
+        fh.write('{"Keys L1 - Key Signatures (major)": {"done": 5}, "cut sho')
+    state, keep = ft.session_store("_review")
+    keep([], {"timers": {}})
+    kept = [f for f in os.listdir(d) if f.startswith("fretboard_progress.unreadable-")]
+    if len(kept) != 1:
+        bad.append("an unreadable progress file wasn't kept aside: %s" % os.listdir(d))
+    if not ft.DATA_WARNINGS:
+        bad.append("an unreadable progress file isn't on the menu")
+    H = ft.HISTORY_FILE
+
+    def fresh():
+        if not os.path.exists(H):
+            return []
+        with open(H, encoding="utf-8", newline="") as fh:
+            return list(csv.DictReader(fh))
+
+    def same(label):
+        if ft.read_history() != fresh():
+            bad.append("the history read differently " + label)
+    same("at first")
+    spec = {"t": "arp", "root": "C", "q": "maj7", "rs": 6}
+    ft.log_card("Arpeggios L1 - The Arpeggio Shapes", "Cmaj7", "ok", 3.0, False, spec, 4.0, "off")
+    same("after a card")
+    with open(H, "a", encoding="utf-8", newline="") as fh:
+        fh.write("2026-11-27 08:00:00,Keys L2 - Notes in a Key,G major,ok,2.0,0,")
+    if len(ft.read_history()) != len(fresh()) - 1:
+        bad.append("a half-written history row was read")
+    with open(H, "a", encoding="utf-8", newline="") as fh:
+        fh.write('"{}",1.0,off\r\n')
+    same("after another window's card")
+    spec2 = {"t": "arp", "root": "D", "q": "m7", "rs": 5}
+    ft.log_card("Arpeggios L1 - The Arpeggio Shapes", "Dm7", "missed", 5.0, False, spec2, 2.0, "off")
+    with open(H, "a", encoding="utf-8", newline="") as fh:
+        csv.writer(fh).writerow(["2026-11-27 08:01:00", "Keys L1 - Key Signatures (major)", "3 sharps",
+                                 "ok", "1.0", "0", "{}", "1.0", "off"])
+    row = ft.drop_last_card("Arpeggios L1 - The Arpeggio Shapes", spec2)
+    if not row or row.get("card") != "Dm7" or fresh()[-1]["drill"] != "Keys L1 - Key Signatures (major)":
+        bad.append("going back a card didn't take back that window's own card")
+    same("after going back a card")
+    if os.path.exists(H + ".tmp"):
+        bad.append("a .tmp file was left")
+    return bad
+
+
+@check("trainer sessions on random keys", quick=False)
+def _trainer_flows(args):
+    ft, _ = trainer(args.data)
+    listed = ft.menu_order([P for P in ft.load_drills() if ft.drill_active(P)])
+    total = len(listed) + 2                      # and Review, Mix
+    flows = []
+    for n in range(1, total + 1):
+        flows.append(("drill:%d" % n, n))
+        if n <= len(listed) and listed[n - 1].get("type") != "changes":
+            flows.append(("study:%d" % n, n + 100))
+    for i, s in enumerate("cehtom"):
+        flows += [("screen:" + s, 200 + i), ("screen:" + s, 300 + i)]
+    flows += [("plan:", 400), ("plan:", 401)]
+    return run_children("trainer", flows, args.data)
+
+
+@check("nmg every root, scale and chord")
+def _nmg(args):
+    d, path = sandbox("nmg")
+    os.chdir(d)
+    nm = load(path, "nm_%d" % len(sys.modules))
+    nm.load_settings()
+    nm.list_screen = lambda sel: ""
+    bad = []
+    roots = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B", "Cb"]
+    out = sys.stdout
+    sys.stdout = Null()
+    try:
+        for r in roots:
+            for cmd in ["%s %s" % (r, s.name) for s in nm.SCALES] + ["%s%s" % (r, c.symbol) for c in nm.CHORDS]:
+                sel = nm.Selection()
+                try:
+                    neck = nm.Neck(sel)
+                    m = nm.run_command(cmd, sel, neck)
+                    nm.main_screen(sel, nm.Neck(sel), m or "", 140, 45)
+                except Exception:
+                    bad.append("%s: %s" % (cmd, traceback.format_exc().splitlines()[-1]))
+    finally:
+        sys.stdout = out
+    return bad[:20]
+
+
+@check("nmg, metronome, rkg on random keys", quick=False)
+def _other_flows(args):
+    fails = []
+    for prog in ("nmg", "metronome", "rkg"):
+        fails += run_children(prog, [("keys", s) for s in range(8)], None)
+    return fails
+
+
+@check("launcher finds the programs")
+def _launcher(args):
+    bad = []
+    d = tempfile.mkdtemp(prefix="selftest-launcher-")
+    shutil.copy(os.path.join(HERE, "launcher.py"), d)
+    for prog, (folder, script) in PROGRAMS.items():
+        os.makedirs(os.path.join(d, folder))
+        for f in ("program.json", script):
+            src = os.path.join(HERE, folder, f)
+            if os.path.exists(src):
+                shutil.copy(src, os.path.join(d, folder))
+    os.makedirs(os.path.join(d, "broken"))
+    with open(os.path.join(d, "broken", "program.json"), "w") as fh:
+        fh.write("{not json")
+    os.chdir(d)
+    la = load(os.path.join(d, "launcher.py"), "la_%d" % len(sys.modules))
+    finder = getattr(la, "find_programs", None)
+    if finder is None:
+        return ["launcher: no find_programs()"]
+    programs, problems = finder(d)
+    text = repr([p.name for p in programs] + [e for e, _ in problems])
+    for name in ("Guitar Fretboard Trainer", "Neck Map Generator", "Metronome", "Random Key Generator",
+                 "Daily Practice Plan"):
+        if name not in text:
+            bad.append("launcher didn't find " + name)
+    if "broken" not in text:
+        bad.append("launcher didn't list the broken program.json")
+    return bad
+
+
+@check("sync_check.py")
+def _sync(args):
+    p = subprocess.run([sys.executable, os.path.join(HERE, "sync_check.py")], cwd=HERE,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    return [] if p.returncode == 0 else [p.stdout[-1500:]]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--data")
+    ap.add_argument("--only")
+    ap.add_argument("--child", nargs=3)
+    ap.add_argument("--verbose", action="store_true")
+    args = ap.parse_args()
+    if args.data:
+        args.data = os.path.abspath(args.data)
+    if args.child:
+        prog, flow, seed = args.child
+        return child(prog, flow, int(seed), args.data)
+    failed = 0
+    t00 = time.time()
+    for name, quick, fn in CHECKS:
+        if (args.quick and not quick) or (args.only and args.only not in name):
+            continue
+        t0 = time.time()
+        here = os.getcwd()
+        try:
+            problems = fn(args) or []
+        except Exception:
+            problems = ["the check itself failed:\n" + traceback.format_exc()]
+        os.chdir(here)
+        status = "ok  " if not problems else "FAIL"
+        print("%s %-55s %5.1fs" % (status, name, time.time() - t0))
+        if args.verbose and USED_BY:
+            for u in USED_BY:
+                print("      %s %s seed %d: keys used %s" % u)
+            del USED_BY[:]
+        for p in problems:
+            print("      " + p.replace("\n", "\n      "))
+        failed += bool(problems)
+    print("\n%s in %.0fs" % ("Everything passed" if not failed else "%d check%s failed" % (failed, "s" * (failed > 1)),
+                            time.time() - t00))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)
