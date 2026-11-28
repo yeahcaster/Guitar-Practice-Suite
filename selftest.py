@@ -404,6 +404,15 @@ def _theory(args):
             comp = [str(ft.diatonic(ft.parse_note(k), toks, i, True)[0]) for i in range(7)]
             if comp != sc:
                 bad.append("plan %s %s: %s, should be %s" % (mode, k, sc, comp))
+    for mode, toks in (("natural_minor", ft.SCALES["aeolian"]), ("harmonic_minor", ft.HARMONIC_MINOR),
+                       ("melodic_minor", ft.MELODIC_MINOR), ("major", ft.MAJOR)):   # the plan's chord
+        for kind, sev in (("triads", False), ("sevenths", True)):                   # numbers: diatonic's
+            table = getattr(ft, "plan_%s_%s" % (mode, kind))
+            for i, entry in enumerate(table):
+                got = ft.plan_chord_parts(entry)[0].strip("\u00b0+")
+                want = ft.diatonic(ft.parse_note("A"), toks, i, sev)[2].strip("+")
+                if got != want:
+                    bad.append("plan %s %s: %s, diatonic says %s" % (mode, kind, got, want))
     import datetime
     start = getattr(ft, "DAILY_ROUNDS_START", datetime.date(2026, 11, 28))
     days = [ft.today_plan(start + datetime.timedelta(days=n)) for n in range(576)]
