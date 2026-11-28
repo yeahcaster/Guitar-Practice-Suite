@@ -273,10 +273,14 @@ def _drills(args):
     ft, d = trainer()
     bad = []
     shipped = os.path.join(d, "fretboard_drills.txt")
-    if os.path.exists(shipped):
-        with open(shipped, encoding="utf-8") as fh:
+    if os.path.exists(shipped) and os.path.exists(os.path.join(HERE, PROGRAMS["trainer"][0], ".git")):
+        with open(shipped, encoding="utf-8") as fh:  # the repo's: the same as the program's own
             if fh.read() != ft.DEFAULT_DRILLS:
                 bad.append("fretboard_drills.txt isn't the same as DEFAULT_DRILLS")
+    elif os.path.exists(shipped):                # your own (never overwritten): it still gets
+        ft.migrate_saved_data()                  # the new drills and the renames
+        text = ft.read_text(shipped)
+        bad += ["your drills file didn't get the new drill " + a for a in ft.ADDED_DRILLS if a not in text]
     drills = ft.load_drills()
     if ft.DRILLS_ERROR[0]:
         bad.append("drills file: " + ft.DRILLS_ERROR[0])
