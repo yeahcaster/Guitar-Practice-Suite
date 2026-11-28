@@ -5,6 +5,8 @@
     python3 selftest.py --quick      the fast ones (about a minute)
     python3 selftest.py --data DIR   the trainer's checks run on a copy of DIR's practice data
     python3 selftest.py --only NAME  just the checks whose names have NAME in them
+    python3 selftest.py --seed N     other random keys for the sessions (0 to start; each N
+                                     is a different set, so a few runs cover more)
 
 Run it in the suite's folder, with each program in its own folder next to it (the PC's
 practice_programs folder, or the suite repo with its submodules). Nothing there is
@@ -478,13 +480,14 @@ def _trainer_flows(args):
     listed = ft.menu_order([P for P in ft.load_drills() if ft.drill_active(P)])
     total = len(listed) + 2                      # and Review, Mix
     flows = []
+    base = args.seed * 1000                      # --seed: another set of keys
     for n in range(1, total + 1):
-        flows.append(("drill:%d" % n, n))
+        flows.append(("drill:%d" % n, base + n))
         if n <= len(listed) and listed[n - 1].get("type") != "changes":
-            flows.append(("study:%d" % n, n + 100))
+            flows.append(("study:%d" % n, base + n + 100))
     for i, s in enumerate("cehtom"):
-        flows += [("screen:" + s, 200 + i), ("screen:" + s, 300 + i)]
-    flows += [("plan:", 400), ("plan:", 401)]
+        flows += [("screen:" + s, base + 200 + i), ("screen:" + s, base + 300 + i)]
+    flows += [("plan:", base + 400), ("plan:", base + 401)]
     return run_children("trainer", flows, args.data)
 
 
@@ -518,7 +521,7 @@ def _nmg(args):
 def _other_flows(args):
     fails = []
     for prog in ("nmg", "metronome", "rkg"):
-        fails += run_children(prog, [("keys", s) for s in range(8)], None)
+        fails += run_children(prog, [("keys", args.seed * 1000 + s) for s in range(8)], None)
     return fails
 
 
@@ -566,6 +569,7 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--child", nargs=3)
     ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     if args.data:
         args.data = os.path.abspath(args.data)
