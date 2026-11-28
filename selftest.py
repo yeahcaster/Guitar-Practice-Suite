@@ -23,7 +23,8 @@ What it checks, so a change that breaks something is caught before it's installe
             Mix, Review and every menu screen, run on random keys at different window sizes
   nmg       every root with every scale and chord; its screen on random keys and commands
   metronome its screen on random keys
-  rkg       its screen on random keys
+  rkg       its screen on random keys; its keys: every round all 12, none the same as or a
+            half step from the one before
   launcher  finding the programs, and what it does with a broken program.json
   sync      sync_check.py
 """
@@ -560,6 +561,24 @@ def _names(args):
             except ValueError:
                 bad.append("the trainer can't read C%s" % n)
     return bad
+
+
+@check("rkg deals all 12 keys a round, never a half step apart")
+def _rkg_order(args):
+    d, path = sandbox("rkg")
+    os.chdir(d)
+    rk = load(path, "rk_%d" % len(sys.modules))
+    random.seed(args.seed)
+    m = rk.RandomKeyGenerator(rk.KEYS)
+    seq = [m.go() for _ in range(12 * 500)]
+    bad = []
+    for i in range(0, len(seq), 12):
+        if sorted(seq[i:i + 12]) != sorted(rk.KEYS):
+            bad.append("round %d isn't all 12 keys: %s" % (i // 12 + 1, seq[i:i + 12]))
+    for i, (a, b) in enumerate(zip(seq, seq[1:])):
+        if (rk.KEYS.index(a) - rk.KEYS.index(b)) % 12 in (0, 1, 11):
+            bad.append("key %d: %s right after %s" % (i + 2, b, a))
+    return bad[:20]
 
 
 @check("nmg, metronome, rkg on random keys", quick=False)
