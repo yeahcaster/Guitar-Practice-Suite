@@ -126,6 +126,7 @@ def headless(mod, keys, width, height):
         T.width, T.height = (lambda: width), (lambda: height)
         T.raw_on = T.raw_off = lambda *a, **k: None
         T._get_key = next_key
+    os.system = lambda *a, **k: 0                # no cls / clear (it would write to the report)
     M = getattr(mod, "METRO", None)              # no sound (on Windows it would play)
     if M is not None and hasattr(M, "sound"):
         M.sound = False
