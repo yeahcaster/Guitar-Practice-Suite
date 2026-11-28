@@ -65,7 +65,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.6"
+VERSION = "1.7"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))

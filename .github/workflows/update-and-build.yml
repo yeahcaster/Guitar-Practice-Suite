@@ -68,7 +68,7 @@ jobs:
           # Every file git tracks, in this repo and in every program, minus git's own files
           # and the self-test
           git ls-files --recurse-submodules \
-            | grep -v -E '(^|/)\.git(ignore|modules|attributes)$|^\.github/|^selftest\.py$' > files.txt
+            | grep -v -E '(^|/)\.git(ignore|modules|attributes)$|^\.github/|^(run_)?selftest\.py$' > files.txt
           mkdir -p dist/Guitar-Practice-Suite
           tar -cf - -T files.txt | tar -xf - -C dist/Guitar-Practice-Suite
           (cd dist && zip -qr Guitar-Practice-Suite.zip Guitar-Practice-Suite && unzip -l Guitar-Practice-Suite.zip)

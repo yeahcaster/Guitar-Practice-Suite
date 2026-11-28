@@ -422,7 +422,7 @@ def _theory(args):
     return bad
 
 
-@check("trainer Mix and Review cards")
+@check("trainer Mix and Review cards, Keys drills always mixed")
 def _sessions(args):
     ft, _ = trainer(args.data)
     bad = []
@@ -437,6 +437,23 @@ def _sessions(args):
             ft.build_card(json.loads(spec))
     except Exception:
         bad.append("Review's cards: " + traceback.format_exc().splitlines()[-1])
+    dealt = {}                                   # Review: each card counts in its own drill
+    real_run, ft.run_session = ft.run_session, lambda title, its, **kw: dealt.update(items=its)
+    ft.TERM.tty, stdout, ft.any_key = False, sys.stdout, lambda *a, **k: None   # (no weak spots yet)
+    try:
+        sys.stdout = io.StringIO()
+        ft.review()
+    finally:
+        sys.stdout, ft.run_session = stdout, real_run
+    if any(len(it) < 3 or it[2] == "Review" for it in dealt.get("items", [])):
+        bad.append("Review logs a card under Review, not its own drill")
+    for P in ft.load_drills():                   # Keys drills 1 and 2: never in order
+        if P.get("type") in ft.KEYS_IN_ORDER:
+            for pick in (P.choices() or [None]):
+                V = P.variant(pick) if pick else P
+                cards = ft.GENERATORS[V.get("type")](random.Random(1), V, {"lo": 5, "span": 4})
+                if "off" in ft.shuffle_choices(V.get("type"), cards):
+                    bad.append("%s can be put in order (shuffle off)" % V.name)
     return bad
 
 
