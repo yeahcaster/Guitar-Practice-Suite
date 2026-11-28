@@ -250,12 +250,17 @@ def main():
     day = (datetime.date.today() - trainer["start date"]).days
     positions = trainer_top.get("DAILY_POSITIONS")
     strings = trainer_top.get("DAILY_STRING_SETS")
+    # the trainer's plan_turns: each round of 12 days moves the position and strings along
+    since = max(0, (datetime.date.today() - trainer_top.get("DAILY_ROUNDS_START", datetime.date.today())).days)
+    rounds, spans = since // len(trainer["keys"]), since // (len(trainer["keys"]) * len(positions))
+    pos_day = day + trainer_top.get("DAILY_ROUND_SHIFT", 0) * rounds
+    str_day = day + rounds + spans
     print("Guitar Fretboard Trainer and Neck Map Generator agree (the day and its colors, the chord tone colors), the "
           "metronome code, the Segovia scales and the chord homes are the same everywhere, and the version numbers "
           "match.")
     print("Today: %s minor, position %s fret, triads on %s." % (
-        trainer["keys"][day % len(trainer["keys"])], positions[day % len(positions)],
-        strings[day % len(strings)][0]))
+        trainer["keys"][day % len(trainer["keys"])], positions[pos_day % len(positions)],
+        strings[str_day % len(strings)][0]))
     return 0
 
 

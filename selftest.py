@@ -17,10 +17,12 @@ on scripted keys. Prints what failed and exits 1, or exits 0 when everything pas
 What it checks, so a change that breaks something is caught before it's installed:
   trainer   the drills file; every card of every drill builds, under different settings,
             and shows only its chord's or scale's notes; every arpeggio shape has every
-            chord tone; the diatonic chords of each family; Daily Practice Plan's tables;
-            the drill renames; the data files (an unreadable progress file is kept, the
-            history reads the same however it grows); then every drill, its study mode,
-            Mix, Review and every menu screen, run on random keys at different window sizes
+            chord tone; the diatonic chords of each family; Daily Practice Plan's tables
+            and its rounds (every key, position and strings in 576 days); the drill
+            renames; the daily backup; the data files (an unreadable progress file is
+            kept, the history reads the same however it grows); then every drill, its
+            study mode, Mix, Review and every menu screen, run on random keys at different
+            window sizes
   nmg       every root with every scale and chord; its screen on random keys and commands
   metronome its screen on random keys
   rkg       its screen on random keys; its keys: every round all 12, none the same as or a
@@ -369,7 +371,7 @@ def _shapes(args):
     return bad[:20]
 
 
-@check("trainer theory: keys, scales, diatonic chords, plan tables")
+@check("trainer theory: keys, scales, diatonic chords, plan tables and rounds")
 def _theory(args):
     ft, _ = trainer()
     bad = []
@@ -403,6 +405,14 @@ def _theory(args):
             if comp != sc:
                 bad.append("plan %s %s: %s, should be %s" % (mode, k, sc, comp))
     import datetime
+    start = getattr(ft, "DAILY_ROUNDS_START", datetime.date(2026, 11, 28))
+    days = [ft.today_plan(start + datetime.timedelta(days=n)) for n in range(576)]
+    pairs = set((str(t["minor"]), t["position"]) for t in days[:144])
+    if len(pairs) != 144:
+        bad.append("plan: %d key and position pairs in 144 days, should be all 144" % len(pairs))
+    trios = set((str(t["minor"]), t["position"], t["strings"]) for t in days)
+    if len(trios) != 576:
+        bad.append("plan: %d key, position and strings in 576 days, should be all 576" % len(trios))
     for n in range(12):
         t = ft.today_plan(datetime.date(2026, 11, 25) + datetime.timedelta(days=n))
         c = ft.chord_of_the_day(t)
@@ -427,6 +437,41 @@ def _sessions(args):
             ft.build_card(json.loads(spec))
     except Exception:
         bad.append("Review's cards: " + traceback.format_exc().splitlines()[-1])
+    return bad
+
+
+@check("trainer daily backup")
+def _backup(args):
+    import datetime
+    import zipfile
+    ft, d = trainer(args.data)
+    bad = []
+    day = datetime.date(2026, 9, 1)
+    ft.daily_backup(day)
+    first = os.path.join(ft.BACKUP_DIR, "fretboard_backup_2026-09-01.zip")
+    if not os.path.exists(first):
+        return ["no backup made: %s" % ft.BACKUP_PROBLEM]
+    with zipfile.ZipFile(first) as z:
+        for path in ft.backup_files():
+            with open(path, "rb") as fh:
+                if z.read(os.path.basename(path)) != fh.read():
+                    bad.append("the backup's %s isn't the file" % os.path.basename(path))
+    copy = os.path.join(d, "copies")
+    ft.SETTINGS["backup_folder"] = copy
+    for n in range(1, 100):
+        ft.daily_backup(day + datetime.timedelta(days=n))
+    for folder, sept in ((ft.BACKUP_DIR, "09-01"), (copy, "09-02")):    # 100 days: the last 14,
+        names = sorted(os.listdir(folder))                                # and each month's first
+        want = ["fretboard_backup_2026-%s.zip" % x for x in [sept, "10-01", "11-01"] +
+                ["11-%d" % n for n in range(26, 31)] + ["12-0%d" % n for n in range(1, 10)]]
+        if names != want:
+            bad.append("%s keeps %s" % (os.path.basename(folder), names))
+    with open(os.path.join(d, "in_the_way"), "w") as fh:
+        fh.write("x")
+    ft.SETTINGS["backup_folder"] = os.path.join(d, "in_the_way", "sub")
+    ft.daily_backup(day + datetime.timedelta(days=100))
+    if not ft.BACKUP_PROBLEM:
+        bad.append("a backup folder that can't be made said nothing")
     return bad
 
 
@@ -623,7 +668,13 @@ def _launcher(args):
 def _sync(args):
     p = subprocess.run([sys.executable, os.path.join(HERE, "sync_check.py")], cwd=HERE,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
-    return [] if p.returncode == 0 else [p.stdout[-1500:]]
+    if p.returncode:
+        return [p.stdout[-1500:]]
+    ft, _ = trainer(None)                        # its Today line is the trainer's today
+    t = ft.today_plan()
+    want = "Today: %s minor, position %s fret, triads on %s." % (t["minor"], t["position"], t["strings"])
+    return [] if want in p.stdout else ["sync_check.py says %r, the trainer %r"
+                                        % (p.stdout.strip().splitlines()[-1], want)]
 
 
 def main():
