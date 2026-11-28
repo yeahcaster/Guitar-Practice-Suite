@@ -522,6 +522,46 @@ def _nmg(args):
     return bad[:20]
 
 
+@check("trainer and nmg read each other's chord and scale names")
+def _names(args):
+    ft, _ = trainer()
+    d, path = sandbox("nmg")
+    os.chdir(d)
+    nm = load(path, "nm_names")
+    C = ft.parse_note("C")
+    bad = []
+    for name in list(ft.SCALES) + list(ft.SCALE_ALIASES):      # the trainer's scale names in NMG
+        want = sorted(str(n) for _, n in ft.scale_notes(C, ft.SCALES[ft.SCALE_ALIASES.get(name, name)]))
+        sel = nm.Selection()
+        msg = nm.pick_thing("C " + name, sel)
+        if msg or sorted(str(n) for _, n in sel.notes()) != want:
+            bad.append("NMG reads C %s differently" % name)
+    for alias, q in ft.ALIASES.items():                        # the trainer's chord names in NMG
+        if alias in ("", "major", "minor", "maj", "min", "mi", "M", "-", "diminished", "augmented"):
+            continue                                           # (bare words: NMG's C major is the scale)
+        want = sorted(str(n) for _, n in ft.chord_notes(C, q))
+        sel = nm.Selection()
+        msg = nm.pick_thing("C" + alias, sel)
+        if msg or sel.mode != "chord" or sorted(str(n) for _, n in sel.notes()) != want:
+            bad.append("NMG reads C%s differently" % alias)
+    have = dict((tuple(sorted(n.pc for _, n in ft.chord_notes(C, q))), q) for q in ft.CHORD_TOKENS)
+    for ch in nm.CHORDS:                                       # NMG's names for the trainer's chords
+        for n in [ch.name] + list(ch.aliases or []):
+            if " " in n or n in ("triad", "h", "dimtriad", "mmaj6", "minmaj6", "minormaj6"):
+                continue
+            sel = nm.Selection()
+            nm.pick_thing("C" + n, sel)
+            q = have.get(tuple(sorted(x.pc for _, x in sel.notes())))
+            if q is None:
+                continue
+            try:
+                if ft.parse_chord("C" + n)[1] != q:
+                    bad.append("the trainer reads C%s differently" % n)
+            except ValueError:
+                bad.append("the trainer can't read C%s" % n)
+    return bad
+
+
 @check("nmg, metronome, rkg on random keys", quick=False)
 def _other_flows(args):
     fails = []
