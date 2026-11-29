@@ -65,12 +65,14 @@ jobs:
       - name: Build Guitar-Practice-Suite.zip
         if: github.event_name != 'schedule' || steps.update.outputs.changed == 'yes'
         run: |
-          # Every file git tracks, in this repo and in every program, minus git's own files
-          # and the self-test
+          # Every file git tracks, in this repo and in every program, minus git's own files,
+          # the self-test and share/
           git ls-files --recurse-submodules \
-            | grep -v -E '(^|/)\.git(ignore|modules|attributes)$|^\.github/|^(run_)?selftest\.py$' > files.txt
+            | grep -v -E '(^|/)\.git(ignore|modules|attributes)$|^\.github/|^(run_)?selftest\.py$|^share/' > files.txt
           mkdir -p dist/Guitar-Practice-Suite
           tar -cf - -T files.txt | tar -xf - -C dist/Guitar-Practice-Suite
+          # The READMEs for players in place of the ones for developers (see "Sharing it")
+          python3 share/make_share.py dist/Guitar-Practice-Suite
           (cd dist && zip -qr Guitar-Practice-Suite.zip Guitar-Practice-Suite && unzip -l Guitar-Practice-Suite.zip)
 
       - name: Write the release notes
@@ -99,7 +101,7 @@ jobs:
 
           notes = [
               "Download **Guitar-Practice-Suite.zip** below. It has the launcher and every program, ready to run: "
-              "double-click `launcher.py` on Windows, or run `python launcher.py`.",
+              "double-click `launcher.py` on Windows, or run `python launcher.py`. Its README.txt says how to set it up.",
               "",
               "The \"Source code\" files GitHub adds to every release leave the programs out, so use the zip.",
               "",

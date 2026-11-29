@@ -127,6 +127,14 @@ This repo points at a specific version of each program. The [Update programs and
 
 GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
 
+## Sharing it
+
+The READMEs here are for whoever works on the programs. To give the suite to someone, the zip gets READMEs for players instead: [`share/make_share.py`](share/make_share.py) turns a built Guitar-Practice-Suite folder into the one to share. It puts [`share/README.txt`](share/README.txt) in place of this README (what the programs are for, how to set them up, a first time through), takes the developer parts out of each program's README.md (Part of the Guitar Practice Suite, the private download line, Versions, Neck Map Generator's website comparison and checks, old names and version notes, with links to the repos pointing to the programs' folders instead), and leaves out `sync_check.py` and the self-test. If a README changes so that one of its changes can't find its text, it stops and says which, and it checks that no developer words are left. The workflow runs it before it zips.
+
+```
+python3 share/make_share.py Guitar-Practice-Suite
+```
+
 ## License
 
 All rights reserved (see [LICENSE](LICENSE)). If you were given access, you can use it for your own practice, but not share, publish or sell it, or a changed version of it, without permission.
