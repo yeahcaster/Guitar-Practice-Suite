@@ -366,8 +366,11 @@ def _shapes(args):
                     bad.append(what + ": a note that isn't a chord tone")
                 if not any(s == rs and (ft.OPEN_MIDI[s] + f) % 12 == root.pc for (s, f) in d.marks):
                     bad.append(what + ": no root on its string")
-                if d.hi - d.lo + 1 > ft.SHAPE_MAX_SPAN:
+                wide = ft.SHAPE_MAX_SPAN + (1 if q == "dim7" else 0)    # dim7: two notes a string
+                if d.hi - d.lo + 1 > wide:
                     bad.append(what + ": %d frets wide" % (d.hi - d.lo + 1))
+                if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) < 2 for x in ft.STRINGS):
+                    bad.append(what + ": a string with one note")
     return bad[:20]
 
 
