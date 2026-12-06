@@ -555,7 +555,7 @@ def _progress(args):
     try:
         for w, h in ((80, 24), (100, 30), (140, 45)):
             shown = []
-            ft.show_pages = lambda lines, back=False, also="", keep=0: shown.extend(lines)
+            ft.show_pages = lambda lines, back=False, also="", keep=0, start=0: shown.extend(lines)
             headless(ft, ["q"], w, h)
             sys.stdout = io.StringIO()
             ft.stats_page(hist)
