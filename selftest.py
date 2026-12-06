@@ -581,28 +581,32 @@ def _progress(args):
 
 @check("trainer guitar picked for you")
 def _guitar_pick(args):
-    """[a] (developer mode): the guitar played least over the last 14 days, never the one
-    you're on, and [a] again goes on to the next least played, then starts over."""
-    ft, d = trainer(settings="developer = yes\nguitars = A, B, C, D\nguitar = A")
+    """[a] (developer mode): the guitar played least over the last 14 days, the one you're
+    on included, a tie to the one played longest ago. Nothing random, so pressing [a]
+    over and over gives the same guitar: it can't be cycled to the one you wanted."""
+    ft, d = trainer(settings="developer = yes\nguitars = A, B, C, D, E\nguitar = A")
     bad = []
     today = __import__("datetime").date.today()
     day = lambda n: (today - __import__("datetime").timedelta(days=n)).isoformat()
-    # the last 14 days: A 600 s, B 900, C 300, D none (its time is older)
-    ft.save_json(ft.GUITAR_LOG_FILE, {"A": {day(0): 600}, "B": {day(1): 900, day(30): 99999},
-                                      "C": {day(2): 300}, "D": {day(20): 5000}})
-    seq, offered = [], []
+    # the last 14 days: A 600 s, B 900, C 300, D and E none (D's time is older, E has none)
+    log = {"A": {day(0): 600}, "B": {day(1): 900, day(30): 99999}, "C": {day(2): 300}, "D": {day(20): 5000}}
+    ft.save_json(ft.GUITAR_LOG_FILE, log)
+    seq = []
     for _ in range(5):                           # [a] five times, the way the start screen does
-        g = ft.guitar_for_me(offered)
-        if offered and g in offered:
-            offered = []
-        offered.append(g)
+        g = ft.guitar_for_me()
         ft.set_guitar(g)
         seq.append(g)
-    if seq != ["D", "C", "A", "B", "D"]:
-        bad.append("[a] five times from A: %s (want D, C, A, B, then D again)" % ", ".join(map(str, seq)))
+    if seq != ["E"] * 5:
+        bad.append("[a] five times from A: %s (want E every time: no time, never played)" % ", ".join(map(str, seq)))
+    log["E"] = {day(0): 400}                     # E played 400 s today: now D (none lately)
+    ft.save_json(ft.GUITAR_LOG_FILE, log)
+    if ft.guitar_for_me() != "D":
+        bad.append("after playing E: %s (want D)" % ft.guitar_for_me())
+    log["D"][day(0)] = 100                       # D 100 s: still the least, and it's the one you're on
+    ft.save_json(ft.GUITAR_LOG_FILE, log)
     ft.set_guitar("D")
-    if ft.guitar_for_me() != "C":
-        bad.append("from D: %s (want C, the least played of the others)" % ft.guitar_for_me())
+    if ft.guitar_for_me() != "D":
+        bad.append("on D, the least played: %s (want D, staying put)" % ft.guitar_for_me())
     return bad
 
 
