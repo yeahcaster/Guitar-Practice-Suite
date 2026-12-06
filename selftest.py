@@ -579,6 +579,33 @@ def _progress(args):
     return bad[:20]
 
 
+@check("trainer guitar picked for you")
+def _guitar_pick(args):
+    """[a] (developer mode): the guitar played least over the last 14 days, never the one
+    you're on, and [a] again goes on to the next least played, then starts over."""
+    ft, d = trainer(settings="developer = yes\nguitars = A, B, C, D\nguitar = A")
+    bad = []
+    today = __import__("datetime").date.today()
+    day = lambda n: (today - __import__("datetime").timedelta(days=n)).isoformat()
+    # the last 14 days: A 600 s, B 900, C 300, D none (its time is older)
+    ft.save_json(ft.GUITAR_LOG_FILE, {"A": {day(0): 600}, "B": {day(1): 900, day(30): 99999},
+                                      "C": {day(2): 300}, "D": {day(20): 5000}})
+    seq, offered = [], []
+    for _ in range(5):                           # [a] five times, the way the start screen does
+        g = ft.guitar_for_me(offered)
+        if offered and g in offered:
+            offered = []
+        offered.append(g)
+        ft.set_guitar(g)
+        seq.append(g)
+    if seq != ["D", "C", "A", "B", "D"]:
+        bad.append("[a] five times from A: %s (want D, C, A, B, then D again)" % ", ".join(map(str, seq)))
+    ft.set_guitar("D")
+    if ft.guitar_for_me() != "C":
+        bad.append("from D: %s (want C, the least played of the others)" % ft.guitar_for_me())
+    return bad
+
+
 @check("trainer data files")
 def _data(args):
     bad = []
