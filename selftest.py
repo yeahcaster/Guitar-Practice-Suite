@@ -38,6 +38,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -509,6 +510,73 @@ def _backup(args):
     if not ft.BACKUP_PROBLEM:
         bad.append("a backup folder that can't be made said nothing")
     return bad
+
+
+@check("trainer averages and progress")
+def _progress(args):
+    """Stats' averages, streaks and sittings on a made-up history, then Stats, Progress and
+    the Logbook drawn at three sizes: nothing too wide, nothing that breaks."""
+    ft, d = trainer()
+    bad = []
+    today = __import__("datetime").date.today()
+    day = lambda n: (today - __import__("datetime").timedelta(days=n)).isoformat()
+    rows = []
+
+    def cards(n_days_ago, start, count, secs, drill="Arpeggios L1 - The Arpeggio Shapes"):
+        h, m = start
+        for i in range(count):
+            t = m * 60 + h * 3600 + (i + 1) * secs
+            rows.append({"when": "%s %02d:%02d:%02d" % (day(n_days_ago), t // 3600, t % 3600 // 60, t % 60),
+                         "drill": drill, "card": "Cmaj7, root on 6th string", "result": "ok" if i % 4 else "missed",
+                         "seconds": str(secs), "early": "0", "card_seconds": "",
+                         "spec": json.dumps({"t": "arp", "root": "C", "q": "maj7", "rs": 6}), "shuffle": "all"})
+    cards(4, (9, 0), 1, 180)          # 3 min: not a practice day
+    cards(3, (10, 0), 60, 60)         # 60 min, one sitting
+    cards(1, (19, 0), 30, 60)         # 30 min, then 10 min after a break: two sittings
+    cards(1, (21, 0), 10, 60)
+    cards(0, (8, 0), 10, 60)          # 10 min today
+    with open(os.path.join(d, "fretboard_history.csv"), "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, ["when", "drill", "card", "result", "seconds", "early", "spec", "card_seconds", "shuffle"])
+        w.writeheader()
+        w.writerows(rows)
+    ft.HISTORY_CACHE.clear()
+    hist = ft.read_history()
+    by_day = ft.day_seconds(hist)
+    n, prac, every = ft.time_averages(by_day, day(4), day(0))
+    if (n, round(prac), round(every)) != (3, 2200, 1356):
+        bad.append("averages: %s practice days, %s a practice day, %s every day (want 3, 2200, 1356 s)"
+                   % (n, prac and round(prac), every and round(every)))
+    if ft.streaks(by_day, day(0))[:2] != (2, 2):
+        bad.append("streaks: %s (want 2 now, 2 longest)" % (ft.streaks(by_day, day(0))[:2],))
+    sits = [round(s) for _, s in ft.sittings(hist)]
+    if sits != [180, 3600, 1800, 600, 600]:
+        bad.append("sittings: %s (want 180, 3600, 1800, 600, 600 s)" % sits)
+    out = sys.stdout
+    try:
+        for w, h in ((80, 24), (100, 30), (140, 45)):
+            shown = []
+            ft.show_pages = lambda lines, back=False, also="", keep=0: shown.extend(lines)
+            headless(ft, ["q"], w, h)
+            sys.stdout = io.StringIO()
+            ft.stats_page(hist)
+            ft.progress_page(hist)
+            ft.logbook_screen(hist)
+            text = "\n".join(shown) + "\n" + sys.stdout.getvalue()
+            sys.stdout = out
+            for line in text.split("\n"):
+                plain = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", line)
+                if len(plain.rstrip()) > w - 1:
+                    bad.append("%dx%d: %d wide: %s" % (w, h, len(plain.rstrip()), plain.strip()[:60]))
+            for want in ("A practice day", "Every day", "Time a day", "Habits", "Rank, day by day",
+                         "Where the time goes", "Keys and roots"):
+                if want not in text:
+                    bad.append("%dx%d: no \"%s\"" % (w, h, want))
+    except (Exception, KeysRanOut):
+        sys.stdout = out
+        bad.append(traceback.format_exc()[-600:])
+    finally:
+        sys.stdout = out
+    return bad[:20]
 
 
 @check("trainer data files")
