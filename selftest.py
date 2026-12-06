@@ -371,6 +371,13 @@ def _shapes(args):
                     bad.append(what + ": %d frets wide" % (d.hi - d.lo + 1))
                 if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) < 2 for x in ft.STRINGS):
                     bad.append(what + ": a string with one note")
+    # one more fret on the high side (1.77): Ebmaj7 from the 4th string reaches fret 17 for
+    # the 3rd on the D string and the 7th on the A string
+    root = ft.parse_note("Eb")
+    d, r, st = ft.arp_shape(4, root, ft.chord_notes(root, "maj7"))
+    if (d.lo, d.hi) != (12, 17) or (4, 17) not in d.marks or (5, 17) not in d.marks:
+        bad.append("Ebmaj7 from string 4: frets %d-%d, not 12-17 with the D and A strings at 17"
+                   % (d.lo, d.hi))
     return bad[:20]
 
 
