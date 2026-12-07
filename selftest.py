@@ -548,6 +548,15 @@ def _progress(args):
                    % (n, prac and round(prac), every and round(every)))
     if ft.streaks(by_day, day(0))[:2] != (2, 2):
         bad.append("streaks: %s (want 2 now, 2 longest)" % (ft.streaks(by_day, day(0))[:2],))
+    # a new longest day: longer than every day before it, in whole minutes, with one to beat
+    if ft.longest_before(by_day, day(0)) != (3600.0, day(3)) or ft.longest_yet(by_day, day(0)):
+        bad.append("longest day: %s, %s (want 3600 s on %s, and today isn't one)"
+                   % (ft.longest_before(by_day, day(0)), ft.longest_yet(by_day, day(0)), day(3)))
+    for secs, want in ((3661, True), (3629, False)):        # 61 min beats 60; 60 min ties it
+        if ft.longest_yet(dict(by_day, **{day(0): secs}), day(0)) != want:
+            bad.append("longest day with today at %d s: want %s" % (secs, want))
+    if ft.longest_yet({day(0): 5000}, day(0)):
+        bad.append("longest day on the first day: there's nothing to beat yet")
     sits = [round(s) for _, s in ft.sittings(hist)]
     if sits != [180, 3600, 1800, 600, 600]:
         bad.append("sittings: %s (want 180, 3600, 1800, 600, 600 s)" % sits)
