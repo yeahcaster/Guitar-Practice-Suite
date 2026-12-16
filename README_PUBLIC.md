@@ -41,7 +41,7 @@ One launcher for all of the guitar practice programs. Press a program's number t
 
   [5]   Metronome                  A desk metronome in the terminal: tempo, beats, rhythms, tap tempo, volume
 
-  [q] quit
+  [a] about   [q] quit
 
   Open:
 ```

@@ -73,8 +73,10 @@ Python editor like IDLE won't do.
 USING IT
 --------
 
-The menu lists the programs by number. Press one to open it. When you quit a
-program, you're back at the menu.
+It starts with a short opening, about 3 seconds; any key skips it. Then the menu
+lists the programs by number. Press one to open it. When you quit a program,
+you're back at the menu. [a] on the menu is About: each program's version and the
+credits.
 
 The keys work the same way in every program:
 

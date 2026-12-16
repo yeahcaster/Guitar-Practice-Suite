@@ -870,6 +870,31 @@ def _launcher(args):
             bad.append("launcher didn't find " + name)
     if "broken" not in text:
         bad.append("launcher didn't list the broken program.json")
+    # the opening: 11 rows of neck, all the same width, the box's 12 notes on the
+    # strings, and the title under it
+    strip = lambda s: re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", s)
+    rows = [strip(r) for r in la.logo_lines(notes=la.LOGO_BOX)]
+    if len(rows) != 13 or len(set(len(r) for r in rows[:11])) != 1 or rows[12] != la.LOGO_TITLE:
+        bad.append("the opening's neck: %s" % rows)
+    elif sum(r.count("\u25cf") for r in rows[0:11:2]) != 12:
+        bad.append("the opening's box: %d notes on the strings (want 12)" % sum(r.count("\u25cf") for r in rows[0:11:2]))
+    # a key in the opening: a program's number opens it, q only ends the opening
+    if la.pick(programs, True, "1") is not programs[0] or la.pick(programs, True, "a") != "about":
+        bad.append("a key in the opening doesn't act like on the menu")
+    # About: every program's version
+    out = io.StringIO()
+    old, sys.stdout = sys.stdout, out
+    old_in, sys.stdin = sys.stdin, io.StringIO("")
+    try:
+        la.about(programs)
+    finally:
+        sys.stdout, sys.stdin = old, old_in
+    for p in programs:
+        v = la.program_version(p)
+        if p.args:
+            continue
+        if not v or p.name not in out.getvalue() or v not in out.getvalue():
+            bad.append("About doesn't show %s %s" % (p.name, v))
     return bad
 
 
