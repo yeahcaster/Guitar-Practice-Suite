@@ -367,7 +367,7 @@ def _shapes(args):
                     bad.append(what + ": a note that isn't a chord tone")
                 if not any(s == rs and (ft.OPEN_MIDI[s] + f) % 12 == root.pc for (s, f) in d.marks):
                     bad.append(what + ": no root on its string")
-                wide = ft.SHAPE_MAX_SPAN + (1 if q == "dim7" else 0)    # dim7: two notes a string
+                wide = ft.SHAPE_MAX_SPAN + 1     # a fret on each side (1.84); dim7: two notes a string
                 if d.hi - d.lo + 1 > wide:
                     bad.append(what + ": %d frets wide" % (d.hi - d.lo + 1))
                 if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) < 2 for x in ft.STRINGS):
@@ -379,6 +379,12 @@ def _shapes(args):
     if (d.lo, d.hi) != (12, 17) or (4, 17) not in d.marks or (5, 17) not in d.marks:
         bad.append("Ebmaj7 from string 4: frets %d-%d, not 12-17 with the D and A strings at 17"
                    % (d.lo, d.hi))
+    # and one on the low side (1.84): F7 from the 5th string reaches fret 6 for the Eb on
+    # the A string; Ebmaj7 above keeps its open-position twin, so it gets no fret 11
+    root = ft.parse_note("F")
+    d, r, st = ft.arp_shape(5, root, ft.chord_notes(root, "7"))
+    if (d.lo, d.hi) != (6, 12) or (5, 6) not in d.marks:
+        bad.append("F7 from string 5: frets %d-%d, not 6-12 with Eb on the A string at 6" % (d.lo, d.hi))
     return bad[:20]
 
 
@@ -588,6 +594,29 @@ def _progress(args):
     return bad[:20]
 
 
+@check("trainer missed cards come back inside their round")
+def _comes_back(args):
+    """A missed card comes back 4 to 7 cards on, never past the end of its round (its
+    string, in a drill going string by string); missed again or skipped on its way back
+    with none of its round left, it waits for next time."""
+    ft, d = trainer()
+    bad = []
+    for _ in range(200):
+        at = ft.comes_back_at(10, 6, 2, False, True)              # missed, 2 left in its round
+        if not 11 <= at <= 13:
+            bad.append("missed with 2 left: back at %s (want 11 to 13)" % at)
+            break
+    if ft.comes_back_at(10, 6, 0, False, True) != 11:             # the round's last card
+        bad.append("missed on the round's last card: not right after it")
+    if ft.comes_back_at(10, 6, 0, True, True) is not None:        # missed again, round over
+        bad.append("missed again with the round over: should wait for next time")
+    if ft.comes_back_at(10, 6, 0, True, False) is not None:       # skipped on its way back
+        bad.append("skipped on its way back with the round over: came back in the next round")
+    if not 14 <= ft.comes_back_at(10, None, 0, True, False) <= 17:  # no rounds: 4 to 7 on
+        bad.append("no rounds: not 4 to 7 cards on")
+    return bad
+
+
 @check("trainer guitar picked for you")
 def _guitar_pick(args):
     """[a] (developer mode): the guitar played least over the last 14 days, the one you're
@@ -616,6 +645,42 @@ def _guitar_pick(args):
     ft.set_guitar("D")
     if ft.guitar_for_me() != "D":
         bad.append("on D, the least played: %s (want D, staying put)" % ft.guitar_for_me())
+    return bad
+
+
+@check("trainer tempo and each guitar's drills")
+def _tempo_guitar(args):
+    """The history keeps the metronome's tempo (0 for off) and, in developer mode, the
+    guitar. Progress's Tempo counts by time, from the first row that has a tempo; a
+    guitar's drills come from its column, and before it was kept, from days the Guitar
+    Log has that one guitar on."""
+    ft, d = trainer(settings="developer = yes\nguitars = A, B\nguitar = A")
+    bad = []
+    hist = os.path.join(d, "fretboard_history.csv")
+    with open(hist, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, ["when", "drill", "card", "result", "seconds", "early", "spec", "card_seconds", "shuffle"])
+        w.writeheader()
+        for i in range(3):                     # Dec 1: before 1.85, the Guitar Log has only B on
+            w.writerow({"when": "2026-12-01 10:0%d:00" % i, "drill": "Old", "card": "x", "result": "ok",
+                        "seconds": "60", "early": "0", "spec": '{"t": "arp"}', "card_seconds": "", "shuffle": ""})
+    ft.save_json(ft.GUITAR_LOG_FILE, {"B": {"2026-12-01": 180}, "A": {"2026-12-02": 99}})
+    ft.METRO.running = lambda: True
+    ft.METRO.bpm = lambda: 90
+    ft.log_card("New", "y", "ok", 30, False, {"t": "arp"}, 30)        # 60 s at 90
+    ft.METRO.running = lambda: False
+    ft.log_card("New", "y", "missed", 20, False, {"t": "arp"}, 0)     # 20 s, metronome off
+    rows = ft.read_history()
+    if [r.get("bpm") for r in rows] != ["", "", "", "90", "0"]:
+        bad.append("bpm column: %s (want 3 empty, then 90 and 0)" % [r.get("bpm") for r in rows])
+    if [r.get("guitar") for r in rows][3:] != ["A", "A"]:
+        bad.append("guitar column: %s (want A on the new rows)" % [r.get("guitar") for r in rows])
+    text = " ".join(ft.tempo_lines(rows, {}, 78))
+    for want in ("75% of your time", "90 bpm", "Fastest"):
+        if want not in text:
+            bad.append("Tempo is missing %r: %s" % (want, text[:200]))
+    gd = ft.guitar_drills(rows, ft.load_json(ft.GUITAR_LOG_FILE, {}))
+    if gd != {"B": {"Old": 180.0}, "A": {"New": 80.0}}:
+        bad.append("each guitar's drills: %s (want B Old 180, A New 80)" % gd)
     return bad
 
 
