@@ -3,7 +3,7 @@
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
-                         GUITAR PRACTICE SUITE 1.7
+                         GUITAR PRACTICE SUITE 1.8
                          ═════════════════════════
 
   [1]   Daily Practice Plan        Today's key, position, triads and chord of the day, on the neck
@@ -16,12 +16,14 @@ One launcher for all of the guitar practice programs. Press a program's number t
 
   [5]   Metronome                  A desk metronome in the terminal: tempo, beats, rhythms, tap tempo, volume
 
-  [q] quit
+  [a] about   [q] quit
 
   Open:
 ```
 
 The menu sits in the middle of the window, with the title centered over it and a blank row between programs when there's room. In a narrow window a program's description goes under its name. Daily Practice Plan is part of Guitar Fretboard Trainer (`[c]` on its menu), so `[1]` opens the trainer straight on it. Out of habit you can also press the letter a program already uses for it: `[c]` opens Daily Practice Plan and `[m]` the Metronome, as on the trainer's menu. They aren't shown, so the menu stays just the numbers (each comes from `key` in that program's `program.json`).
+
+When the launcher starts, it plays a short opening first, about 3 seconds: a 12-fret neck draws itself from the nut, plays the A minor pentatonic box at the 5th fret a note at a time from the low E up, and the title comes up under it. Any key skips it, and a key that's on the menu (a program's number, or its letter) opens that program right away. It plays only when the launcher starts, not when you come back from a program, and only in a window with colors that's 60 x 16 or bigger. `[a]` is About: every program's version, who made it, and the thanks, laid out like a film's credits.
 
 ## The programs
 
@@ -145,6 +147,7 @@ Each version is a commit in this repo's history. Click a file link to see or dow
 
 | Version | Date | What changed | File |
 | --- | --- | --- | --- |
+| 1.8 | Dec 15, 2026 | An opening when the launcher starts (about 3 seconds, any key skips it, a program's key opens it right away): a neck draws itself, plays the A minor pentatonic box, and the title comes up. `[a]` About: every program's version, who made it, and the thanks. In the programs: Guitar Fretboard Trainer 1.86, Neck Map Generator 1.31, Metronome 1.11, Random Key Generator 7.4 | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/13beb4d697d9/launcher.py) |
 | 1.7 | Nov 28, 2026 | `run_selftest.py`: double-click it to run the self-test with the computer's own Python (it passes on Windows), and it saves what it printed in `selftest_report.txt`. `selftest.py` also checks Daily Practice Plan's rounds, the trainer's daily backup, that Review's cards count in their own drills, that Keys drills 1 and 2 are always mixed, and that `sync_check.py`'s Today line is the trainer's. In the programs: Guitar Fretboard Trainer 1.74, Neck Map Generator 1.29, Metronome 1.10, Random Key Generator 7.4 | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/caf544566c7a/launcher.py) |
 | 1.6 | Nov 27, 2026 | `selftest.py`, for whoever works on the programs (not in the zip): every card of every drill, the theory, the data files, and each program run on scripted keys at different window sizes, on copies in a temp folder. In the programs: Guitar Fretboard Trainer 1.61 (`Cm(maj7)`, Settings held to a range, clearer Explore errors), Neck Map Generator 1.22 (`Cø7` and `CΔ`, slash chords) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/a28c42cc1f83/launcher.py) |
 | 1.5 | Nov 22, 2026 | `[c]` opens Daily Practice Plan and `[m]` the Metronome, not shown in the menu (`key` in `program.json`). In the programs: Guitar Fretboard Trainer 1.39 (help sorted by option or key, Settings and Stats as tables, today's time under a card, the metronome in Daily Practice Plan), Neck Map Generator 1.15 (help sorted by option or key) | [launcher.py](https://github.com/yeahcaster/Guitar-Practice-Suite/blob/3f9c77ba99d7/launcher.py) |
