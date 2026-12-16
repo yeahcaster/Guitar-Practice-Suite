@@ -684,6 +684,39 @@ def _tempo_guitar(args):
     return bad
 
 
+@check("trainer set up for the next rank")
+def _rank_setup(args):
+    """[r] on the start screen: rank 5 sets shuffle all; rank 6 also think time at
+    instant_seconds (in beats, as many as fit at the drill's tempo); [r] again puts the
+    drill's own timers back, or none if it had none."""
+    ft, d = trainer()
+    bad = []
+    if ft.rank_setup({}, 4) is not None:
+        bad.append("rank 4 offers a setup (the next rank only asks for a percent)")
+    e = {"timers": {"card_timing": "seconds", "think_seconds": 8}}
+    s = ft.rank_setup(e, 6)
+    if not s or s[0]["think_seconds"] != ft.SETTINGS["instant_seconds"] or s[1] != ["shuffle all", "think %ds" % ft.SETTINGS["instant_seconds"]]:
+        bad.append("rank 6, think 8s: %s" % (s,))
+    if ft.rank_setup(e, 5, first="all") is not None:
+        bad.append("rank 5 in a drill that starts in shuffle all still offers a setup")
+    b = {"timers": {"card_timing": "beats", "think_beats": 8}, "metronome": {"bpm": 90}}
+    s = ft.rank_setup(b, 6)
+    if not s or s[0]["think_beats"] != 3:        # 2 s at 90 bpm: 3 beats
+        bad.append("rank 6 in beats at 90 bpm: %s (want think 3 beats)" % (s,))
+    ft.rank_try_toggle(e, 6)
+    if e.get("shuffle_first") != "all" or e["timers"]["think_seconds"] != ft.SETTINGS["instant_seconds"]:
+        bad.append("[r] didn't set it up: %s" % e)
+    ft.rank_try_toggle(e, 6)
+    if e != {"timers": {"card_timing": "seconds", "think_seconds": 8}}:
+        bad.append("[r] again didn't put it back: %s" % e)
+    n = {}
+    ft.rank_try_toggle(n, 5)
+    ft.rank_try_toggle(n, 5)
+    if n:
+        bad.append("a drill with no timers of its own isn't back to none: %s" % n)
+    return bad
+
+
 @check("trainer data files")
 def _data(args):
     bad = []
