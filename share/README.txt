@@ -151,6 +151,5 @@ If something looks wrong:
 LICENSE
 -------
 
-All rights reserved (see LICENSE). If you were given access, you can use it for your
-own practice, but not share, publish or sell it, or a changed version of it, without
-permission.
+All rights reserved (see LICENSE). You can use it for your own practice, but not
+share, publish or sell it, or a changed version of it, without permission.

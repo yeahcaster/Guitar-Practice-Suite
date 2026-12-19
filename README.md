@@ -1,5 +1,7 @@
 # Guitar Practice Suite
 
+**[Download](https://github.com/yeahcaster/Guitar-Practice-Suite/releases/download/latest/Guitar-Practice-Suite.zip)** (the launcher and every program, ready to run; needs Python 3)
+
 One launcher for all of the guitar practice programs. Press a program's number to open it, and it runs exactly as if you had started it on its own. Quit it and you're back at the launcher.
 
 ```
@@ -27,7 +29,7 @@ When the launcher starts, it plays a short opening first, about 3 seconds: a 12-
 
 ## The programs
 
-Each program is its own repo too, and runs on its own.
+Each program runs on its own too, and is its own repo (private for now).
 
 | Program | What it does | Its own repo |
 | --- | --- | --- |
@@ -37,17 +39,17 @@ Each program is its own repo too, and runs on its own.
 | Random Key Generator | All 12 keys in a random order with no repeats, for running a drill through every key: press for the next one, or turn on auto for a new key every few seconds | [Random Key Generator](https://github.com/yeahcaster/Random-Key-Generator) |
 | Metronome | A desk metronome in the terminal: tempo in pendulum steps, beats and rhythms, tap tempo, volume, a swinging pendulum | [Metronome](https://github.com/yeahcaster/Metronome) |
 
-## Getting it
+## Download
 
-The repos are private for now, so you need to be signed in to GitHub with access to this repo and to each program's repo (each program is its own repo, linked in here as a git submodule). Then:
+**Everything:** download **Guitar-Practice-Suite.zip** from the [newest release](https://github.com/yeahcaster/Guitar-Practice-Suite/releases/latest). It has the launcher and every program, ready to run (it needs Python 3). Unzip it, then double-click `launcher.py` on Windows, or run `python3 launcher.py` on a Mac.
+
+Don't use the green **Code > Download ZIP** button on this page, or the "Source code" files on the release. Each program lives in its own repo (linked in here as a git submodule), and GitHub leaves submodules out of those downloads, so you'd get empty program folders.
+
+The program repos are private for now, so the links to them in the table above only work for people with access to them, and so does cloning with git:
 
 ```
 git clone --recurse-submodules https://github.com/yeahcaster/Guitar-Practice-Suite
 ```
-
-Don't use the green **Code > Download ZIP** button on this page: GitHub leaves submodules out of it, so you'd get empty program folders. The release zip is from Nov 20, 2026, before the repos went private, and isn't rebuilt while they're private (see [Staying up to date](#staying-up-to-date)), so its programs are old versions.
-
-**Just one program:** its own repo, in the table above.
 
 ## Running it
 
@@ -125,7 +127,7 @@ Guitar Fretboard Trainer, Neck Map Generator and Metronome have the same metrono
 
 ## Staying up to date
 
-This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`) and pass the self-test (`selftest.py`), and rebuilds the release zip. It's switched off for now, while the program repos are private (this repo's own token can't read them); the file says how to turn the daily and on-change runs back on.
+This repo points at a specific version of each program. The [Update programs and build the download](.github/workflows/update-and-build.yml) workflow moves every program up to the newest version in its own repo, commits that here, checks that the programs still agree (`sync_check.py`) and pass the self-test (`selftest.py`), and rebuilds the release zip. It's switched off for now, while the program repos are private (this repo's own token can't read them); the file says how to turn the daily and on-change runs back on. Until then, the release zip is built with `share/make_share.py` and uploaded by hand; the one there now is from Dec 18, 2026 (launcher 1.8, Guitar Fretboard Trainer 1.87, Neck Map Generator 1.31, Metronome 1.11, Random Key Generator 7.4).
 
 GitHub turns off daily workflows in a repo that has had no commits for 60 days. If that happens, it emails you, and the same Actions page has a button to turn it back on.
 
@@ -139,7 +141,7 @@ python3 share/make_share.py Guitar-Practice-Suite
 
 ## License
 
-All rights reserved (see [LICENSE](LICENSE)). If you were given access, you can use it for your own practice, but not share, publish or sell it, or a changed version of it, without permission.
+All rights reserved (see [LICENSE](LICENSE)). You can download it and use it for your own practice, but not share, publish or sell it, or a changed version of it, without permission.
 
 ## Versions
 
