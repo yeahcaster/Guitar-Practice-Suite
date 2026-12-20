@@ -751,6 +751,32 @@ def _clear_recent(args):
     return bad
 
 
+@check("trainer guitar frets")
+def _guitar_frets(args):
+    """Developer mode: a guitar's frets from its number in brackets in the guitars line,
+    or its model (Les Paul 22, PRS Custom 24 24); picking it sets max_fret, and a neck
+    showing every fret still does."""
+    ft, d = trainer(settings="developer = yes\nguitars = Custom Shop Stratocaster (21), Les Paul, PRS Custom 24-08, Mystery\n"
+                             "guitar = Les Paul\nmax_fret = 22\nneck_frets = 22")
+    bad = []
+    if ft.guitar_list() != ["Custom Shop Stratocaster", "Les Paul", "PRS Custom 24-08", "Mystery"]:
+        bad.append("guitar names: %s (the bracketed number isn't part of the name)" % ft.guitar_list())
+    got = [ft.guitar_frets(g) for g in ft.guitar_list()]
+    if got != [21, 22, 24, None]:
+        bad.append("frets: %s (want 21, 22, 24, None)" % got)
+    ft.set_guitar("PRS Custom 24-08")
+    if (ft.SETTINGS["max_fret"], ft.SETTINGS["neck_frets"]) != (24, 24):
+        bad.append("after the PRS: max_fret %s, neck_frets %s (want 24, 24)" % (ft.SETTINGS["max_fret"], ft.SETTINGS["neck_frets"]))
+    ft.SETTINGS["neck_frets"] = 15
+    ft.set_guitar("Custom Shop Stratocaster")
+    if (ft.SETTINGS["max_fret"], ft.SETTINGS["neck_frets"]) != (21, 15):
+        bad.append("after the Strat: max_fret %s, neck_frets %s (want 21, 15)" % (ft.SETTINGS["max_fret"], ft.SETTINGS["neck_frets"]))
+    ft.set_guitar("Mystery")
+    if ft.SETTINGS["max_fret"] != 21:
+        bad.append("a guitar with no frets known changed max_fret to %s" % ft.SETTINGS["max_fret"])
+    return bad
+
+
 @check("trainer data files")
 def _data(args):
     bad = []

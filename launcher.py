@@ -73,7 +73,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.8"
+VERSION = "1.9"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -360,8 +360,9 @@ class KeysDuring(object):
 
 def opening():
     """The neck draws itself from the nut up, plays the A minor pentatonic box from the
-    low E up (a note at a time, each one staying lit), lets it go, and the title comes
-    up a letter at a time: about 3 seconds. Returns the key that cut it short, or ""."""
+    low E up (a note at a time, each one staying lit), and the title comes up under it
+    a letter at a time, the box still on the neck: about 3 seconds. Returns the key that
+    cut it short, or ""."""
     width, height = screen_size()
     width -= 1
     lines = logo_lines()
@@ -384,10 +385,10 @@ def opening():
     for i in range(len(LOGO_BOX)):
         steps.append((dict(notes=LOGO_BOX[:i + 1], new=LOGO_BOX[i], title=0), 0.08))
     steps.append((dict(notes=LOGO_BOX, title=0), 0.35))
-    for n in range(1, len(LOGO_TITLE) + 1):
+    for n in range(1, len(LOGO_TITLE) + 1):     # the title comes up under the box, which stays
         if LOGO_TITLE[n - 1] != " ":
-            steps.append((dict(title=n), 0.02))
-    steps.append((dict(), 0.5))
+            steps.append((dict(notes=LOGO_BOX, title=n), 0.02))
+    steps.append((dict(notes=LOGO_BOX), 0.5))
     clear_screen()
     key = ""
     try:
