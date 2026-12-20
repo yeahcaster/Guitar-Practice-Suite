@@ -33,6 +33,7 @@ What it checks, so a change that breaks something is caught before it's installe
 
 import argparse
 import csv
+import datetime
 import importlib.util
 import io
 import json
@@ -717,44 +718,36 @@ def _rank_setup(args):
     return bad
 
 
-@check("trainer takes out time left running")
-def _take_out(args):
-    """[x] on a Logbook day: the day's stretches (one drill, each row starting within 2
-    minutes of the one before ending), and one taken out: its rows off the history,
-    its time off the Guitar Log (the row's guitar, or the day's one guitar from before
-    the history kept it), the rest untouched."""
+@check("trainer clears recent history")
+def _clear_recent(args):
+    """[x] in Stats: the rows that ended in the last 1, 2, 3 or 24 hours (never more)
+    off the history, and their time off the Guitar Log (the row's guitar, or the day's
+    one guitar from before the history kept it); older rows untouched."""
     ft, d = trainer(settings="developer = yes\nguitars = A, B\nguitar = A")
     bad = []
+    if tuple(ft.CLEAR_HOURS) != (1, 2, 3, 24):
+        bad.append("ranges: %s (want 1, 2, 3, 24 hours, nothing longer)" % (ft.CLEAR_HOURS,))
+    now = datetime.datetime(2026, 12, 20, 12, 0, 0)
+    ago = lambda h: (now - datetime.timedelta(hours=h)).strftime("%Y-%m-%d %H:%M:%S")
     hist = os.path.join(d, "fretboard_history.csv")
-    rows = [  # when, drill, card, result, seconds, card_seconds, bpm, guitar
-        ("2026-12-19 10:00:10", "X", "c1", "ok", "5", "5", "0", "A"),
-        ("2026-12-19 10:00:20", "X", "c2", "ok", "5", "5", "0", "A"),
-        ("2026-12-19 14:00:00", "X", "c3", "none", "10", "14370", "0", "A"),   # left running: 10:00:20 on
-        ("2026-12-19 14:00:30", "X", "c4", "none", "10", "20", "0", "A"),
-        ("2026-12-19 14:30:00", "Y", "c5", "ok", "5", "5", "", ""),            # before 1.85: no guitar kept
-        ("2026-12-20 09:00:00", "X", "c6", "ok", "5", "5", "0", "A"),
-    ]
+    rows = [(ago(30), "c1", "A"), (ago(23.5), "c2", "A"), (ago(2.5), "c3", "A"), (ago(0.5), "c4", "")]
     with open(hist, "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(ft.HISTORY_FIELDS)
-        for when, drill, card, res, s, cs, bpm, g in rows:
-            w.writerow([when, drill, card, res, s, "0", '{"t": "arp"}', cs, "off", bpm, g])
-    ft.save_json(ft.GUITAR_LOG_FILE, {"A": {"2026-12-19": 14430, "2026-12-20": 10}})
-    parts = ft.day_stretches(ft.read_history(), "2026-12-19")
-    got = [(p[0], [r["card"] for r in p[3]]) for p in parts]
-    if got != [("X", ["c1", "c2", "c3", "c4"]), ("Y", ["c5"])]:
-        bad.append("stretches: %s (want X c1-c4, then Y c5)" % got)
+        for when, card, g in rows:
+            w.writerow([when, "X", card, "none", "10", "0", '{"t": "arp"}', "50", "off", "0" if g else "", g])
+    ft.save_json(ft.GUITAR_LOG_FILE, {"A": {ago(30)[:10]: 60, "2026-12-20": 180}})
+    hits = [[r["card"] for r in ft.recent_rows(ft.read_history(), h, now)] for h in ft.CLEAR_HOURS]
+    if hits != [["c4"], ["c4"], ["c3", "c4"], ["c2", "c3", "c4"]]:
+        bad.append("what each range clears: %s" % hits)
         return bad
-    ft.take_out_rows(parts[0][3])
+    ft.take_out_rows(ft.recent_rows(ft.read_history(), 3, now))
     left = [r["card"] for r in ft.read_history()]
-    if left != ["c5", "c6"]:
-        bad.append("left after taking out X: %s (want c5 c6)" % left)
-    log = ft.load_json(ft.GUITAR_LOG_FILE, {})
-    if log.get("A", {}).get("2026-12-19") is not None or log["A"].get("2026-12-20") != 10:
-        bad.append("Guitar Log after: %s (want Dec 19 gone, Dec 20 kept)" % log)
-    ft.guitar_log_take(4, "A", "2026-12-20")
-    if ft.load_json(ft.GUITAR_LOG_FILE, {})["A"].get("2026-12-20") != 6:
-        bad.append("guitar_log_take didn't take 4 off 10")
+    if left != ["c1", "c2"]:
+        bad.append("left after clearing 3 hours: %s (want c1 c2)" % left)
+    log = ft.load_json(ft.GUITAR_LOG_FILE, {})["A"]
+    if log.get("2026-12-20") != 60 or log.get(ago(30)[:10]) != 60:
+        bad.append("Guitar Log after: %s (want 2 x 60 s off today, the older day kept)" % log)
     return bad
 
 
