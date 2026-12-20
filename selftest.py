@@ -368,24 +368,27 @@ def _shapes(args):
                     bad.append(what + ": a note that isn't a chord tone")
                 if not any(s == rs and (ft.OPEN_MIDI[s] + f) % 12 == root.pc for (s, f) in d.marks):
                     bad.append(what + ": no root on its string")
-                wide = ft.SHAPE_MAX_SPAN + 1     # a fret on each side (1.84); dim7: two notes a string
-                if d.hi - d.lo + 1 > wide:
-                    bad.append(what + ": %d frets wide" % (d.hi - d.lo + 1))
-                if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) < 2 for x in ft.STRINGS):
-                    bad.append(what + ": a string with one note")
-    # one more fret on the high side (1.77): Ebmaj7 from the 4th string reaches fret 17 for
-    # the 3rd on the D string and the 7th on the A string
-    root = ft.parse_note("Eb")
-    d, r, st = ft.arp_shape(4, root, ft.chord_notes(root, "maj7"))
-    if (d.lo, d.hi) != (12, 17) or (4, 17) not in d.marks or (5, 17) not in d.marks:
-        bad.append("Ebmaj7 from string 4: frets %d-%d, not 12-17 with the D and A strings at 17"
-                   % (d.lo, d.hi))
-    # and one on the low side (1.84): F7 from the 5th string reaches fret 6 for the Eb on
-    # the A string; Ebmaj7 above keeps its open-position twin, so it gets no fret 11
-    root = ft.parse_note("F")
-    d, r, st = ft.arp_shape(5, root, ft.chord_notes(root, "7"))
-    if (d.lo, d.hi) != (6, 12) or (5, 6) not in d.marks:
-        bad.append("F7 from string 5: frets %d-%d, not 6-12 with Eb on the A string at 6" % (d.lo, d.hi))
+                if (d.lo, d.hi) != (r, r + 4):   # the forward position: the root's fret and 4 up
+                    bad.append(what + ": frets %d-%d, not %d-%d" % (d.lo, d.hi, r, r + 4))
+                # the whole arpeggio from its lowest note to its highest, no chord tone skipped
+                pitches = sorted(ft.OPEN_MIDI[s] + f for (s, f) in d.marks)
+                for m in range(pitches[0], pitches[-1] + 1):
+                    if m % 12 in pcs and m not in pitches:
+                        bad.append(what + ": skips a chord tone")
+                        break
+    # the forward and rear positions (Dec 20): Fmaj7 from the 4th string is frets 3-7 (and
+    # 15-19), its rear position frets 0-3 with the open E, A and E; F#7 4-8, rear 0-4
+    ft.SETTINGS["rear_pattern"] = True
+    for name, root, q, fwd, rear in (("Fmaj7", "F", "maj7", (3, 7), 0), ("F#7", "F#", "7", (4, 8), 0)):
+        c = ft.card_arp({"root": root, "q": q, "rs": 4})
+        d = min(c.diagrams, key=lambda x: x.lo)
+        if d.zone != fwd or d.lo != rear:
+            bad.append("%s from string 4: shape %s, rear from fret %s (want %s, rear from %d)" % (name, d.zone, d.lo, fwd, rear))
+    c = ft.card_arp({"root": "F", "q": "maj7", "rs": 4})
+    d = min(c.diagrams, key=lambda x: x.lo)
+    for spot in ((1, 0), (6, 0), (5, 0)):           # the open high e (E), low E (E) and A (A)
+        if spot not in d.marks or not d.marks[spot].get("rear"):
+            bad.append("Fmaj7 from string 4: no rear note at string %d, fret %d" % spot)
     return bad[:20]
 
 
