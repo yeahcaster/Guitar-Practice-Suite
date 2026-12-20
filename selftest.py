@@ -774,6 +774,16 @@ def _guitar_frets(args):
     ft.set_guitar("Mystery")
     if ft.SETTINGS["max_fret"] != 21:
         bad.append("a guitar with no frets known changed max_fret to %s" % ft.SETTINGS["max_fret"])
+    # starting on a guitar: its frets, whatever max_fret the file had
+    with open(ft.SETTINGS_FILE, encoding="utf-8") as fh:
+        text = fh.read()
+    text = re.sub(r"(?m)^guitar = .*$", "guitar = PRS Custom 24-08", text)
+    text = re.sub(r"(?m)^max_fret = .*$", "max_fret = 22", text)
+    with open(ft.SETTINGS_FILE, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    ft.load_settings()
+    if ft.SETTINGS["max_fret"] != 24:
+        bad.append("starting on the PRS: max_fret %s (want 24)" % ft.SETTINGS["max_fret"])
     return bad
 
 
