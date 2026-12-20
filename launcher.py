@@ -46,8 +46,9 @@ starts each one in its own folder, in its own process, so a program's settings
 files land where they always do, and a crash or Ctrl+C in a program only stops
 that program.
 
-The opening: when the launcher starts, a neck draws itself, plays a pentatonic box
-and puts up the title (about 3 seconds). Any key skips it; a key that's on the menu
+The opening: when the launcher starts, a neck drops in, plays the chord of the day's
+arpeggio (Daily Practice Plan's, always in the same place on the neck, so only the
+shape changes from day to day) and the title fades in (about 3 seconds). Any key skips it; a key that's on the menu
 (a program's number, or its letter) opens that program right away. It plays only
 in a window that can show it (a terminal with colors, 60 x 16 or more), and only
 when the launcher starts, not when you come back from a program. [a] on the menu
@@ -73,7 +74,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.9"
+VERSION = "1.10"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -358,49 +359,113 @@ class KeysDuring(object):
         return False
 
 
+def today_shape_start():
+    """The opening's box is the chord of the day's arpeggio (the trainer's own shape for
+    it, in the box's place): the trainer works it out (fretboard_trainer.py logo) in a
+    process of its own while the neck comes in, so the animation doesn't wait on it.
+    None when there's no trainer next to the launcher."""
+    folder = os.path.join(HERE, "fretboard_trainer")
+    if not os.path.isfile(os.path.join(folder, "fretboard_trainer.py")):
+        return None
+    try:
+        return subprocess.Popen([sys.executable, "-B", "fretboard_trainer.py", "logo"], cwd=folder,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except (OSError, ValueError):
+        return None
+
+
+def today_shape(proc, wait):
+    """The day's shape from today_shape_start ([(string, fret)], string 0 the high e), or
+    the A minor pentatonic box when there's no trainer, it takes longer than wait
+    seconds, or anything about it is off."""
+    if proc is None:
+        return LOGO_BOX
+    try:
+        out, _ = proc.communicate(timeout=max(0.0, wait))
+        notes = [tuple(n) for n in json.loads(out.decode("utf-8", "ignore") or "{}").get("notes", [])]
+        if 4 <= len(notes) <= 24 and all(0 <= s <= 5 and 1 <= f <= LOGO_FRETS for s, f in notes):
+            return notes
+    except Exception:                              # (too slow, or not what it should be)
+        try:
+            proc.kill()
+        except Exception:
+            pass
+    return LOGO_BOX
+
+
+TITLE_FADE = (234, 236, 238, 240, 242, 244, 246, 248, 250, 252, 254)   # 256-color grays, black to white
+
+
 def opening():
-    """The neck draws itself from the nut up, plays the A minor pentatonic box from the
-    low E up (a note at a time, each one staying lit), and the title comes up under it
-    a letter at a time, the box still on the neck: about 3 seconds. Returns the key that
-    cut it short, or ""."""
+    """The neck drops in from the top, plays the chord of the day's arpeggio from the low
+    E up (a note at a time, each one staying lit, always in the same place on the neck,
+    so only the shape changes from day to day: an easter egg), and the title fades in
+    from black under it, the shape still on the neck: about 3 seconds. Returns the key
+    that cut it short, or ""."""
+    started = time.time()
+    proc = today_shape_start()
     width, height = screen_size()
     width -= 1
     lines = logo_lines()
     top = max(1, (height - len(lines)) // 2 - 1)
     left = max(0, (width - LOGO_W) // 2)
     title_left = max(0, (width - len(LOGO_TITLE)) // 2)
+    blank = " " * LOGO_W
 
-    def draw(rows):
+    def draw(rows, at=0, fade=None):
+        """The neck's rows with its top at row top + at (above the window: cut off), and
+        the title (fade: its gray, None for none yet, "" for full)."""
         out = "\x1b[?25l"                           # (no cursor while it plays)
-        for i, row in enumerate(rows):
-            col = title_left if i == len(rows) - 1 else left
-            out += "\x1b[%d;%dH" % (top + i, col + 1) + row
+        for r in range(1, top + 11):                 # the neck's place, and above it
+            i = r - (top + at)
+            row = rows[i] if 0 <= i < 11 else blank
+            out += "\x1b[%d;%dH" % (r, left + 1) + row
+        if fade is not None:
+            title = bold(LOGO_TITLE) if fade == "" else "\x1b[38;5;%dm%s\x1b[0m" % (fade, LOGO_TITLE)
+            out += "\x1b[%d;%dH" % (top + 12, title_left + 1) + (title if COLOR else LOGO_TITLE)
         sys.stdout.write(out)
         sys.stdout.flush()
 
-    steps = []                                     # (what to draw, how long it stays)
-    for f in range(1, LOGO_FRETS + 1):
-        steps.append((dict(frets=f, inlays=False, title=0), 0.035))
-    steps.append((dict(title=0), 0.2))
-    for i in range(len(LOGO_BOX)):
-        steps.append((dict(notes=LOGO_BOX[:i + 1], new=LOGO_BOX[i], title=0), 0.08))
-    steps.append((dict(notes=LOGO_BOX, title=0), 0.35))
-    for n in range(1, len(LOGO_TITLE) + 1):     # the title comes up under the box, which stays
-        if LOGO_TITLE[n - 1] != " ":
-            steps.append((dict(notes=LOGO_BOX, title=n), 0.02))
-    steps.append((dict(notes=LOGO_BOX), 0.5))
     clear_screen()
     key = ""
     try:
         with KeysDuring() as keys:
-            for kw, secs in steps:
-                draw(logo_lines(**kw))
-                key = keys.poll(secs)
+            neck = logo_lines()[:11]
+            drop = top + 10                          # its bottom row at the top of the window, then down
+            for n in range(1, 9):                    # fast, easing in to where it sits
+                draw(neck, -int(round(drop * (1 - n / 8.0) ** 2)))
+                key = keys.poll(0.03)
                 if key:
-                    break
+                    return key
+            key = keys.poll(0.15)
+            if key:
+                return key
+            box = today_shape(proc, 1.2 - (time.time() - started))
+            for i in range(len(box)):
+                draw(logo_lines(notes=box[:i + 1], new=box[i])[:11])
+                key = keys.poll(0.07)
+                if key:
+                    return key
+            shown = logo_lines(notes=box)[:11]
+            draw(shown)
+            key = keys.poll(0.3)
+            if key:
+                return key
+            for g in TITLE_FADE:                     # the title fades in from black
+                draw(shown, fade=g)
+                key = keys.poll(0.06)
+                if key:
+                    return key
+            draw(shown, fade="")
+            key = keys.poll(0.5)
     except KeyboardInterrupt:
         key = "\x03"
     finally:
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
         sys.stdout.write("\x1b[?25h\x1b[0m")
         sys.stdout.flush()
     return key

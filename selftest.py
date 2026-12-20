@@ -787,6 +787,29 @@ def _guitar_frets(args):
     return bad
 
 
+@check("trainer logo shape")
+def _logo_shape(args):
+    """fretboard_trainer.py logo (the suite's opening): the chord of the day's arpeggio
+    in every plan mode, the trainer's own shape rooted at the 5th fret of the low E,
+    every note on the logo's 12 frets, string by string from the low E up."""
+    ft, d = trainer()
+    bad = []
+    for mode in ft.PLAN_MODE_ORDER:
+        ft.SETTINGS["plan_mode"] = mode
+        got = ft.logo_shape()
+        notes = got["notes"]
+        if not (4 <= len(notes) <= 24) or not all(0 <= s <= 5 and 1 <= f <= 12 for s, f in notes):
+            bad.append("%s: %s" % (mode, got))
+        elif [5, 5] not in notes:
+            bad.append("%s: the root (low E, 5th fret) isn't in %s" % (mode, got["chord"]))
+        elif notes != sorted(notes, key=lambda n: (-n[0], n[1])):
+            bad.append("%s: not string by string from the low E up" % mode)
+    for q in set(ft.PLAN_TO_QUALITY.values()):
+        if q not in ft.CHORD_TOKENS:
+            bad.append("plan chord %s isn't one of the trainer's chords" % q)
+    return bad
+
+
 @check("trainer data files")
 def _data(args):
     bad = []
@@ -981,6 +1004,20 @@ def _launcher(args):
         bad.append("the opening's neck: %s" % rows)
     elif sum(r.count("\u25cf") for r in rows[0:11:2]) != 12:
         bad.append("the opening's box: %d notes on the strings (want 12)" % sum(r.count("\u25cf") for r in rows[0:11:2]))
+    # the day's shape: the trainer's chord-of-the-day arpeggio, or the pentatonic box
+    # without a trainer
+    if la.today_shape(None, 1) != la.LOGO_BOX:
+        bad.append("with no trainer, the opening's shape isn't the pentatonic box")
+    real = os.path.join(HERE, "fretboard_trainer", "fretboard_trainer.py")
+    if os.path.isfile(real):
+        here = la.HERE
+        la.HERE = HERE
+        try:
+            shape = la.today_shape(la.today_shape_start(), 20)
+        finally:
+            la.HERE = here
+        if shape == la.LOGO_BOX or not all(0 <= s <= 5 and 1 <= f <= 12 for s, f in shape):
+            bad.append("the day's shape from the trainer: %s" % (shape,))
     # a key in the opening: a program's number opens it, q only ends the opening
     if la.pick(programs, True, "1") is not programs[0] or la.pick(programs, True, "a") != "about":
         bad.append("a key in the opening doesn't act like on the menu")
