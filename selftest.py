@@ -368,8 +368,11 @@ def _shapes(args):
                     bad.append(what + ": a note that isn't a chord tone")
                 if not any(s == rs and (ft.OPEN_MIDI[s] + f) % 12 == root.pc for (s, f) in d.marks):
                     bad.append(what + ": no root on its string")
-                if (d.lo, d.hi) != (r, r + 4):   # the forward position: the root's fret and 4 up
-                    bad.append(what + ": frets %d-%d, not %d-%d" % (d.lo, d.hi, r, r + 4))
+                lo = r - 1 if q == "dim7" else r  # the forward position: the root's fret and 4 up
+                if (d.lo, d.hi) != (lo, r + 4):  # (a dim7 the fret behind too: two notes a string)
+                    bad.append(what + ": frets %d-%d, not %d-%d" % (d.lo, d.hi, lo, r + 4))
+                if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) != 2 for x in ft.STRINGS):
+                    bad.append(what + ": a string without its two notes")
                 # the whole arpeggio from its lowest note to its highest, no chord tone skipped
                 pitches = sorted(ft.OPEN_MIDI[s] + f for (s, f) in d.marks)
                 for m in range(pitches[0], pitches[-1] + 1):
@@ -384,12 +387,40 @@ def _shapes(args):
         d = min(c.diagrams, key=lambda x: x.lo)
         if d.zone != fwd or d.lo != rear:
             bad.append("%s from string 4: shape %s, rear from fret %s (want %s, rear from %d)" % (name, d.zone, d.lo, fwd, rear))
+    # Gdim7 from the 3rd string (Dec 20): frets 11-16, and its open copy 0-4
+    c = ft.card_arp({"root": "G", "q": "dim7", "rs": 3})
+    got = sorted((x.zone or (x.lo, x.hi)) for x in c.diagrams)
+    if (11, 16) not in got:
+        bad.append("Gdim7 from string 3: %s (want frets 11-16)" % got)
     c = ft.card_arp({"root": "F", "q": "maj7", "rs": 4})
     d = min(c.diagrams, key=lambda x: x.lo)
     for spot in ((1, 0), (6, 0), (5, 0)):           # the open high e (E), low E (E) and A (A)
         if spot not in d.marks or not d.marks[spot].get("rear"):
             bad.append("Fmaj7 from string 4: no rear note at string %d, fret %d" % spot)
     return bad[:20]
+
+
+@check("trainer positions show both octaves")
+def _position_octave(args):
+    """A card in a position shows the same position 12 frets up (or down) beside it when
+    the window has room: drill 4's G minor pentatonic at the 4th fret is frets 3-8 and
+    15-20, the same notes."""
+    ft, _ = trainer()
+    bad = []
+    ft.TERM.width = lambda: 160
+    c = ft.build_card({"t": "pent", "key": "G", "lo": 4, "span": 4, "ss": 6, "scale": "minor pentatonic"})
+    got = [(d.lo, d.hi) for d in c.diagrams]
+    if got != [(3, 8), (15, 20)]:
+        bad.append("G minor pentatonic at the 4th fret: %s (want frets 3-8 and 15-20)" % got)
+    else:
+        a, b = c.diagrams
+        if sorted((s, f + 12) for (s, f) in a.marks) != sorted(b.marks):
+            bad.append("the copy 12 frets up isn't the same notes")
+    ft.TERM.width = lambda: 60
+    c = ft.build_card({"t": "pent", "key": "G", "lo": 4, "span": 4, "ss": 6, "scale": "minor pentatonic"})
+    if len(c.diagrams) != 1:
+        bad.append("a 60-column window still shows both")
+    return bad
 
 
 @check("trainer theory: keys, scales, diatonic chords, plan tables and rounds")
