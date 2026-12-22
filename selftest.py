@@ -368,8 +368,11 @@ def _shapes(args):
                     bad.append(what + ": a note that isn't a chord tone")
                 if not any(s == rs and (ft.OPEN_MIDI[s] + f) % 12 == root.pc for (s, f) in d.marks):
                     bad.append(what + ": no root on its string")
-                lo = r - 1 if q == "dim7" else r  # the forward position: the root's fret and 4 up
-                if (d.lo, d.hi) != (lo, r + 4):  # (a dim7 the fret behind too: two notes a string)
+                # the forward position: the root's fret and 4 up (a dim7 the fret behind too, two
+                # notes a string; from the 2nd string too when that fret has a chord tone)
+                behind = any((ft.OPEN_MIDI[s] + r - 1) % 12 in pcs for s in ft.STRINGS)
+                lo = r - 1 if q == "dim7" or (rs == 2 and behind) else r
+                if (d.lo, d.hi) != (lo, r + 4):
                     bad.append(what + ": frets %d-%d, not %d-%d" % (d.lo, d.hi, lo, r + 4))
                 if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) != 2 for x in ft.STRINGS):
                     bad.append(what + ": a string without its two notes")
@@ -392,6 +395,13 @@ def _shapes(args):
     got = sorted((x.zone or (x.lo, x.hi)) for x in c.diagrams)
     if (11, 16) not in got:
         bad.append("Gdim7 from string 3: %s (want frets 11-16)" % got)
+    # Gmaj7 from the 2nd string (Dec 21): frets 7-12, with the 3rd (B) on both E strings at 7;
+    # Gm7b5 has nothing at 7, so it stays 8-12
+    for q, want, spots in (("maj7", (7, 12), ((1, 7), (6, 7), (2, 7), (3, 7))), ("m7b5", (8, 12), ())):
+        c = ft.card_arp({"root": "G", "q": q, "rs": 2})
+        d = min(c.diagrams, key=lambda x: x.lo)
+        if (d.zone or (d.lo, d.hi)) != want or any(sp not in d.marks for sp in spots):
+            bad.append("G%s from string 2: %s (want frets %d-%d)" % (q, d.zone or (d.lo, d.hi), want[0], want[1]))
     c = ft.card_arp({"root": "F", "q": "maj7", "rs": 4})
     d = min(c.diagrams, key=lambda x: x.lo)
     for spot in ((1, 0), (6, 0), (5, 0)):           # the open high e (E), low E (E) and A (A)
