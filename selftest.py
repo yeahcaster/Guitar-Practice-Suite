@@ -453,21 +453,32 @@ def _runs(args):
 @check("trainer positions show both octaves")
 def _position_octave(args):
     """A card in a position shows the same position 12 frets up (or down) beside it when
-    the window has room: drill 4's G minor pentatonic at the 4th fret is box 2, frets 5-8
-    and 17-20, the same notes."""
+    the window has room: drill 4's A minor pentatonic at the 5th fret is box 1, frets 5-8
+    and 17-20, the same notes; G# minor there is boxes 1 and 2 (4-7, 6-9), and 16-19 and
+    18-21 when all four fit in a row."""
     ft, _ = trainer()
     bad = []
     ft.TERM.width = lambda: 160
-    c = ft.build_card({"t": "pent", "key": "G", "lo": 4, "span": 4, "ss": 6, "scale": "minor pentatonic"})
+    c = ft.build_card({"t": "pent", "key": "G#", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
+    got = [(d.lo, d.hi) for d in c.diagrams]
+    if got != [(4, 7), (6, 9), (16, 19), (18, 21)]:
+        bad.append("G# minor pentatonic at the 5th fret, 160 columns: %s (want 4-7, 6-9, 16-19, 18-21)" % got)
+    ft.TERM.width = lambda: 110
+    c = ft.build_card({"t": "pent", "key": "G#", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
+    got = [(d.lo, d.hi) for d in c.diagrams]
+    if got != [(4, 7), (6, 9)]:
+        bad.append("G# minor pentatonic at the 5th fret, 110 columns: %s (want 4-7 and 6-9)" % got)
+    ft.TERM.width = lambda: 160
+    c = ft.build_card({"t": "pent", "key": "A", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
     got = [(d.lo, d.hi) for d in c.diagrams]
     if got != [(5, 8), (17, 20)]:
-        bad.append("G minor pentatonic at the 4th fret: %s (want frets 5-8 and 17-20)" % got)
+        bad.append("A minor pentatonic at the 5th fret: %s (want frets 5-8 and 17-20)" % got)
     else:
         a, b = c.diagrams
         if sorted((s, f + 12) for (s, f) in a.marks) != sorted(b.marks):
             bad.append("the copy 12 frets up isn't the same notes")
     ft.TERM.width = lambda: 60
-    c = ft.build_card({"t": "pent", "key": "G", "lo": 4, "span": 4, "ss": 6, "scale": "minor pentatonic"})
+    c = ft.build_card({"t": "pent", "key": "A", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
     if len(c.diagrams) != 1:
         bad.append("a 60-column window still shows both")
     return bad
@@ -476,46 +487,57 @@ def _position_octave(args):
 @check("trainer drill 4 shows the 5 pentatonic boxes, nothing added")
 def _pent_boxes(args):
     """Drill 4's cards are the standard minor pentatonic boxes (Dec 21), two notes a string
-    and only the box's own frets: the box with the most notes in the position. A minor at
-    5, 7, 9, 12 and 14 is boxes 1 to 5, as in the chart."""
+    and only each box's own frets: every box inside the position and its one-fret stretch
+    either side (the 5th fret: 4-9), so one box, or two where two fit (G# minor at the 5th:
+    4-7 and 6-9). A minor at 5, 7, 9, 12 and 14 is boxes 1 to 5, as in the chart."""
     ft, _ = trainer()
     bad = []
-    ft.TERM.width = lambda: 60                        # one diagram
+    ft.TERM.width = lambda: 60                        # no octave copies
+    top = ft.SETTINGS["max_fret"]
     names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
     for kind in ("minor", "major"):
         for pc in range(12):
             key = names[pc]
             minor_pc = pc if kind == "minor" else (pc + 9) % 12
             r = (minor_pc - ft.OPEN_MIDI[6]) % 12
-            for lo in range(0, ft.SETTINGS["max_fret"] - 3):
+            shapes = [set((s, f + r + 12 * k) for s, pair in box.items() for f in pair)
+                      for box in ft.PENT_BOXES for k in range(-1, 3)]
+            for lo in range(0, top - 3):
+                fits = [sh for sh in shapes if lo - 1 <= min(f for _, f in sh) and max(f for _, f in sh) <= lo + 4
+                        and min(f for _, f in sh) >= 0 and max(f for _, f in sh) <= top]
                 for ss in (6, 3, 1):
                     c = ft.card_pent({"key": key, "lo": lo, "span": 4, "ss": ss, "scale": kind + " pentatonic"})
-                    d = c.diagrams[0]
                     where = "%s %s pentatonic at %d from string %d" % (key, kind, lo, ss)
-                    spots = sorted(d.marks)
-                    shapes = [set((s, f + r + 12 * k) for s, pair in box.items() for f in pair)
-                              for box in ft.PENT_BOXES for k in range(-1, 3)]
-                    if set(spots) not in shapes:
-                        bad.append("%s: not one of the 5 boxes: %s" % (where, spots))
+                    got = [set(d.marks) for d in c.diagrams]
+                    if any(g not in shapes for g in got):
+                        bad.append("%s: not the 5 boxes: %s" % (where, [sorted(g) for g in got]))
                         continue
-                    if (d.lo, d.hi) != (min(f for _, f in spots), max(f for _, f in spots)):
-                        bad.append("%s: frets %d-%d, more than the box's" % (where, d.lo, d.hi))
-                    low = min(f for s, f in spots if s == ss)
-                    if not d.marks[(ss, low)].get("start"):
-                        bad.append("%s: the start isn't the lowest note on that string" % where)
-                    need = 6 if lo == 0 else 7                # at the nut no box reaches below 0
-                    if lo + 5 <= ft.SETTINGS["max_fret"] and sum(lo <= f <= lo + 3 for _, f in spots) < need:
-                        bad.append("%s: only %d of the box's notes in the position" % (
-                            where, sum(lo <= f <= lo + 3 for _, f in spots)))
+                    if fits and sorted(map(sorted, got)) != sorted(map(sorted, fits)):
+                        bad.append("%s: boxes at %s, want every box in frets %d-%d: %s" % (
+                            where, [(d.lo, d.hi) for d in c.diagrams], lo - 1, lo + 4,
+                            [(min(f for _, f in g), max(f for _, f in g)) for g in fits]))
+                    if not fits and len(got) != 1:
+                        bad.append("%s: %d boxes where none fits (want the closest one)" % (where, len(got)))
+                    for d in c.diagrams:
+                        spots = sorted(d.marks)
+                        if (d.lo, d.hi) != (min(f for _, f in spots), max(f for _, f in spots)):
+                            bad.append("%s: frets %d-%d, more than the box's" % (where, d.lo, d.hi))
+                        low = min(f for s, f in spots if s == ss)
+                        if not d.marks[(ss, low)].get("start"):
+                            bad.append("%s: the start isn't the lowest note on that string" % where)
+                    if 1 <= lo <= top - 5 and not fits:
+                        bad.append("%s: no box fits frets %d-%d" % (where, lo - 1, lo + 4))
                 if bad:
                     return bad[:8]
     chart = {5: (5, 8), 7: (7, 10), 9: (9, 13), 12: (12, 15), 14: (14, 17)}
-    for lo, frets in sorted(chart.items()):
-        n, box = ft.pent_box(ft.parse_note("A"), "minor pentatonic", lo, lo + 3)
-        got = (min(a for a, _ in box.values()), max(b for _, b in box.values()))
-        if got != frets or n != sorted(chart).index(lo) + 1:
-            bad.append("A minor at %d: box %d, frets %s (want box %d, frets %s)" % (
-                lo, n, got, sorted(chart).index(lo) + 1, frets))
+    for i, (lo, frets) in enumerate(sorted(chart.items()), 1):
+        boxes = ft.pent_boxes(ft.parse_note("A"), "minor pentatonic", lo, lo + 3)
+        got = [(n, (min(a for a, _ in b.values()), max(x for _, x in b.values()))) for n, b in boxes]
+        if got != [(i, frets)]:
+            bad.append("A minor at %d: %s (want box %d, frets %s)" % (lo, got, i, frets))
+    got = [(n, min(a for a, _ in b.values())) for n, b in ft.pent_boxes(ft.parse_note("G#"), "minor pentatonic", 5, 8)]
+    if got != [(1, 4), (2, 6)]:
+        bad.append("G# minor at 5: %s (want box 1 from 4 and box 2 from 6)" % got)
     ft.SETTINGS["blue_notes"] = True                  # [u]: the blue note inside the box's frets
     c = ft.card_pent({"key": "A", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
     blue = sorted(sp for sp, m in c.diagrams[0].marks.items() if m["deg"] == "b5")
