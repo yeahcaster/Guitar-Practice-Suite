@@ -410,6 +410,46 @@ def _shapes(args):
     return bad[:20]
 
 
+@check("trainer every position holds its whole run")
+def _runs(args):
+    """Each shape's notes, played in order, need no fret outside its position: normal and
+    rear, modes and arpeggios. A mode's rear (root under the pinky, frets r-3 to r) takes
+    the fret behind only when it misses a note without it (Dec 21: Db Ionian from the 6th
+    string, root at 9, needs fret 5 for the C on the 3rd string)."""
+    ft, _ = trainer()
+    ft.SETTINGS["rear_pattern"] = True
+    bad = []
+    sharps = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    for fam in ft.FAMILY:
+        for n, mode in enumerate(ft.FAMILY_MODES[fam], 1):
+            for rs in (6, 5, 4, 3, 2, 1):
+                root = sharps[(ft.OPEN_MIDI[rs] + 7) % 12]          # root at fret 7: no nut
+                c = ft.card_scale({"key": root, "family": fam, "mode": n, "rel": "on", "rs": rs})
+                d = c.diagrams[0]
+                r = ft.fret_of(rs, ft.parse_note(root).pc, 2)
+                tones = ft.scale_notes(ft.parse_note(root), ft.rotate(ft.FAMILY[fam], n - 1))
+                where = "%s %s from string %d" % (root, mode, rs)
+                if ft.run_gaps(tones, d.zone[0], d.zone[1]):
+                    bad.append("%s: its position misses a note of the run" % where)
+                if ft.run_gaps(tones, d.lo, r):
+                    bad.append("%s: its rear (frets %d-%d) misses a note of the run" % (where, d.lo, r))
+                if d.lo < r - 3 and not ft.run_gaps(tones, r - 3, r):
+                    bad.append("%s: its rear has a fret it doesn't need (%d)" % (where, d.lo))
+    for q in ("maj7", "7", "m7", "m7b5", "dim7", "mMaj7", "maj7#5", "7#5"):
+        for rs in (6, 5, 4, 3, 2):
+            root = ft.parse_note(sharps[(ft.OPEN_MIDI[rs] + 7) % 12])
+            tones = ft.chord_notes(root, q)
+            d, r, _ = ft.arp_shape(rs, root, tones)
+            for what, lo, hi in (("shape", d.lo, d.hi), ("rear", r - 4, r)):
+                if ft.run_gaps(tones, lo, hi):
+                    bad.append("%s%s from string %d: its %s (frets %d-%d) misses a note" % (root, q, rs, what, lo, hi))
+    if not bad:
+        c = ft.card_scale({"key": "Db", "family": "major", "mode": 1, "rel": "from", "rs": 6})
+        if c.diagrams[0].lo != 5 or (3, 5) not in c.diagrams[0].marks:
+            bad.append("Db Ionian from the 6th string: rear from fret %d (want 5, with C on the 3rd)" % c.diagrams[0].lo)
+    return bad
+
+
 @check("trainer positions show both octaves")
 def _position_octave(args):
     """A card in a position shows the same position 12 frets up (or down) beside it when
