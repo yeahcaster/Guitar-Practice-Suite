@@ -762,6 +762,29 @@ def _rank_setup(args):
     return bad
 
 
+@check("trainer menu rank for a drill with versions")
+def _menu_rank(args):
+    """A drill you pick a version of shows a rank in the menu after you switch to a version
+    with none yet (Dec 21: Key Signatures in minor had no color): the best of its
+    versions', until that one has its own."""
+    ft, _ = trainer()
+    bad = []
+    P = [x for x in ft.load_drills() if x.name.startswith("Keys L1 ")][0]
+    both, minor = P.variant("both").name, P.variant("minor").name
+    days = {both: {"2026-12-20": [24, 25, 0, 0, 0, 0]}}           # 96%: rank 4
+    for last, want in (("minor", 4), ("both", 4), ("major", 4), (None, 4)):
+        got = ft.menu_rank(P, days, {P.name: {"last_pick": last}} if last else {})
+        if got != want:
+            bad.append("last pick %s, both at 4: rank %s (want %s)" % (last, got, want))
+    days[minor] = {"2026-12-21": [7, 10, 0, 0, 0, 0]}             # 70%: minor's own rank, 2
+    got = ft.menu_rank(P, days, {P.name: {"last_pick": "minor"}})
+    if got != 2:
+        bad.append("minor at 2, both at 4, minor last: rank %s (want 2)" % got)
+    if ft.menu_rank(P, {}, {P.name: {"last_pick": "minor"}}) is not None:
+        bad.append("no rank anywhere, but the menu shows one")
+    return bad
+
+
 @check("trainer clears recent history")
 def _clear_recent(args):
     """[x] in Stats: the rows that ended in the last 1, 2, 3 or 24 hours (never more)
