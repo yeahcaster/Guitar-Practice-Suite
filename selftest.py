@@ -454,21 +454,15 @@ def _runs(args):
 def _position_octave(args):
     """A card in a position shows the same position 12 frets up (or down) beside it when
     the window has room: drill 4's A minor pentatonic at the 5th fret is box 1, frets 5-8
-    and 17-20, the same notes; G# minor there is boxes 1 and 2 (4-7, 6-9), and 16-19 and
-    18-21 when all four fit in a row."""
+    and 17-20, the same notes; G# minor there is boxes 1 and 2 in one, frets 4-9, and
+    16-21: two fragments, never four (Dec 21)."""
     ft, _ = trainer()
     bad = []
     ft.TERM.width = lambda: 160
     c = ft.build_card({"t": "pent", "key": "G#", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
     got = [(d.lo, d.hi) for d in c.diagrams]
-    if got != [(4, 7), (6, 9), (16, 19), (18, 21)]:
-        bad.append("G# minor pentatonic at the 5th fret, 160 columns: %s (want 4-7, 6-9, 16-19, 18-21)" % got)
-    ft.TERM.width = lambda: 110
-    c = ft.build_card({"t": "pent", "key": "G#", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
-    got = [(d.lo, d.hi) for d in c.diagrams]
-    if got != [(4, 7), (6, 9)]:
-        bad.append("G# minor pentatonic at the 5th fret, 110 columns: %s (want 4-7 and 6-9)" % got)
-    ft.TERM.width = lambda: 160
+    if got != [(4, 9), (16, 21)]:
+        bad.append("G# minor pentatonic at the 5th fret: %s (want frets 4-9 and 16-21)" % got)
     c = ft.build_card({"t": "pent", "key": "A", "lo": 5, "span": 4, "ss": 6, "scale": "minor pentatonic"})
     got = [(d.lo, d.hi) for d in c.diagrams]
     if got != [(5, 8), (17, 20)]:
@@ -486,10 +480,11 @@ def _position_octave(args):
 
 @check("trainer drill 4 shows the 5 pentatonic boxes, nothing added")
 def _pent_boxes(args):
-    """Drill 4's cards are the standard minor pentatonic boxes (Dec 21), two notes a string
-    and only each box's own frets: every box inside the position and its one-fret stretch
-    either side (the 5th fret: 4-9), so one box, or two where two fit (G# minor at the 5th:
-    4-7 and 6-9). A minor at 5, 7, 9, 12 and 14 is boxes 1 to 5, as in the chart."""
+    """Drill 4's cards are the standard minor pentatonic boxes (Dec 21), only their own
+    frets: every box inside the position and its one-fret stretch either side (the 5th
+    fret: 4-9), one box, or two together in one fragment where two fit (G# minor at the
+    5th: boxes 1 and 2, frets 4-9). A minor at 5, 7, 9, 12 and 14 is boxes 1 to 5, as in
+    the chart."""
     ft, _ = trainer()
     bad = []
     ft.TERM.width = lambda: 60                        # no octave copies
@@ -508,16 +503,16 @@ def _pent_boxes(args):
                 for ss in (6, 3, 1):
                     c = ft.card_pent({"key": key, "lo": lo, "span": 4, "ss": ss, "scale": kind + " pentatonic"})
                     where = "%s %s pentatonic at %d from string %d" % (key, kind, lo, ss)
-                    got = [set(d.marks) for d in c.diagrams]
-                    if any(g not in shapes for g in got):
-                        bad.append("%s: not the 5 boxes: %s" % (where, [sorted(g) for g in got]))
+                    if len(c.diagrams) != 1:
+                        bad.append("%s: %d fragments (want one)" % (where, len(c.diagrams)))
                         continue
-                    if fits and sorted(map(sorted, got)) != sorted(map(sorted, fits)):
-                        bad.append("%s: boxes at %s, want every box in frets %d-%d: %s" % (
-                            where, [(d.lo, d.hi) for d in c.diagrams], lo - 1, lo + 4,
+                    got = set(c.diagrams[0].marks)
+                    if fits and got != set().union(*fits):
+                        bad.append("%s: notes %s, want the boxes in frets %d-%d together: %s" % (
+                            where, sorted(got), lo - 1, lo + 4,
                             [(min(f for _, f in g), max(f for _, f in g)) for g in fits]))
-                    if not fits and len(got) != 1:
-                        bad.append("%s: %d boxes where none fits (want the closest one)" % (where, len(got)))
+                    if not fits and got not in shapes:
+                        bad.append("%s: where no box fits, not the closest box: %s" % (where, sorted(got)))
                     for d in c.diagrams:
                         spots = sorted(d.marks)
                         if (d.lo, d.hi) != (min(f for _, f in spots), max(f for _, f in spots)):
