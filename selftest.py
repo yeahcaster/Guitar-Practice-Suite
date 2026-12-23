@@ -371,7 +371,8 @@ def _shapes(args):
                 # the forward position: the root's fret and 4 up (a dim7 the fret behind too, two
                 # notes a string; from the 2nd string too when that fret has a chord tone)
                 behind = any((ft.OPEN_MIDI[s] + r - 1) % 12 in pcs for s in ft.STRINGS)
-                lo = r - 1 if q == "dim7" or (rs == 2 and behind) else r
+                maj7th = (root.pc + 11) % 12 in pcs     # a major 7th from the 6th: the fret behind too
+                lo = r - 1 if q == "dim7" or (rs == 2 and behind) or (rs == 6 and maj7th) else r
                 if (d.lo, d.hi) != (lo, r + 4):
                     bad.append(what + ": frets %d-%d, not %d-%d" % (d.lo, d.hi, lo, r + 4))
                 if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) != 2 for x in ft.STRINGS):
@@ -395,6 +396,13 @@ def _shapes(args):
     got = sorted((x.zone or (x.lo, x.hi)) for x in c.diagrams)
     if (11, 16) not in got:
         bad.append("Gdim7 from string 3: %s (want frets 11-16)" % got)
+    # Gmaj7 from the 6th string (Dec 22): frets 2-7, the 7th (F#) at 2 on both E strings;
+    # G7 from there stays 3-7
+    for q, want, spots in (("maj7", (2, 7), ((6, 2), (1, 2))), ("7", (3, 7), ())):
+        c = ft.card_arp({"root": "G", "q": q, "rs": 6})
+        d = min(c.diagrams, key=lambda x: x.lo)
+        if (d.zone or (d.lo, d.hi)) != want or any(sp not in d.marks for sp in spots):
+            bad.append("G%s from string 6: %s (want frets %d-%d)" % (q, d.zone or (d.lo, d.hi), want[0], want[1]))
     # Gmaj7 from the 2nd string (Dec 21): frets 7-12, with the 3rd (B) on both E strings at 7;
     # Gm7b5 has nothing at 7, so it stays 8-12
     for q, want, spots in (("maj7", (7, 12), ((1, 7), (6, 7), (2, 7), (3, 7))), ("m7b5", (8, 12), ())):
