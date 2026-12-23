@@ -852,7 +852,7 @@ def _tempo_guitar(args):
 
 @check("trainer set up for the next rank")
 def _rank_setup(args):
-    """[r] on the start screen: rank 5 sets shuffle all; rank 6 also think time at
+    """[r] on the start screen: rank 5 sets shuffle on; rank 6 also think time at
     instant_seconds (in beats, as many as fit at the drill's tempo); [r] again puts the
     drill's own timers back, or none if it had none."""
     ft, d = trainer()
@@ -861,7 +861,7 @@ def _rank_setup(args):
         bad.append("rank 4 offers a setup (the next rank only asks for a percent)")
     e = {"timers": {"card_timing": "seconds", "think_seconds": 8}}
     s = ft.rank_setup(e, 6)
-    if not s or s[0]["think_seconds"] != ft.SETTINGS["instant_seconds"] or s[1] != ["shuffle all", "think %ds" % ft.SETTINGS["instant_seconds"]]:
+    if not s or s[0]["think_seconds"] != ft.SETTINGS["instant_seconds"] or s[1] != ["shuffle on", "think %ds" % ft.SETTINGS["instant_seconds"]]:
         bad.append("rank 6, think 8s: %s" % (s,))
     if ft.rank_setup(e, 5, first="all") is not None:
         bad.append("rank 5 in a drill that starts in shuffle all still offers a setup")
@@ -984,6 +984,146 @@ def _harmonic(args):
     day = ft.drill_days(rows).get("X", {}).get("2026-12-22")
     if not day or day[3] != 1:
         bad.append("a harmonic card doesn't count as shuffled for the rank: %s" % (day,))
+    return bad
+
+
+@check("trainer shuffle on and off")
+def _shuffle_on_off(args):
+    """Dec 22: a drill with rounds always shuffles. Its [s] is off (by round: by mode,
+    by string...) and on (every card mixed); a drill with no rounds is off (its own
+    order) and on. A place saved in order is mixed by round now; shuffle = on in the
+    drills file is all."""
+    ft, _ = trainer()
+    bad = []
+    D = dict((x.get("type"), x) for x in ft.load_drills())
+    items = ft.GENERATORS["mode_from_key"](ft.random.Random(1), D["mode_from_key"], {})
+    ch = ft.shuffle_choices("mode_from_key", items)
+    if ch != ("mix", "all"):
+        bad.append("drill 5's shuffle settings: %s (want mix, all)" % (ch,))
+    if [ft.shuffle_name("mode_from_key", c) for c in ch] != ["off", "on"]:
+        bad.append("drill 5's [s] reads %s" % [ft.shuffle_name("mode_from_key", c) for c in ch])
+    if ft.fit_shuffle("off", ch) != "mix":
+        bad.append("a place saved in order isn't by round now")
+    help_text = ft.shuffle_help("mode_from_key", "mix", ch)[1]
+    if "off (now): by mode" not in help_text or "\non: " not in help_text:
+        bad.append("[s] help: %r" % help_text[-160:])
+    words = ft.shuffled_words("mode_from_key", "mix", items, ft.GROUP_OF["mode_from_key"], items[20][0])
+    if words != ["mode 2 of 7", "shuffled"]:
+        bad.append("header with shuffle off: %s (want mode 2 of 7, shuffled)" % words)
+    if ft.shuffled_words("mode_from_key", "all", items, ft.GROUP_OF["mode_from_key"], items[20][0]) != ["shuffled"]:
+        bad.append("header with shuffle on isn't just shuffled")
+    ai = ft.GENERATORS["any_mode"](ft.random.Random(1), D["any_mode"], {"lo": 5, "span": 4})
+    if [ft.shuffle_name("any_mode", c) for c in ft.shuffle_choices("any_mode", ai)] != ["off", "on"]:
+        bad.append("a drill with no rounds: %s" % (ft.shuffle_choices("any_mode", ai),))
+    Q = ft.Params("x", {"shuffle": "on"})
+    if ft.drill_shuffle(Q) != "all":
+        bad.append("shuffle = on reads as %r" % ft.drill_shuffle(Q))
+    return bad
+
+
+@check("trainer mode cards: the key and the mode on one line")
+def _mode_line(args):
+    """Dec 22: Play: B major → Phrygian on one line; which mode it is, (3rd mode), only
+    with the answer, its room kept on the question; the mode's root is the answer's
+    name. The Shape line stays on a 3NPS card's answer."""
+    ft, _ = trainer()
+    bad = []
+    plain = lambda x: ft.ANSI_RE.sub("", x)
+    for typ in ("mode_from_key", "any_mode", "modes_3nps"):
+        P = [x for x in ft.load_drills() if x.get("type") == typ][0]
+        items = ft.GENERATORS[typ](ft.random.Random(2), P, {"lo": 5, "span": 4})
+        for spec, _ in items[:40]:
+            if spec.get("rel") != "from":
+                continue
+            c = ft.build_card(spec)
+            q, a = [plain(x) for x in c.prompt], [plain(x) for x in c.prompt_revealed or []]
+            play = [x for x in q if x.startswith("Play: ")]
+            if any(x.startswith("Key: ") for x in q) or len(play) != 1 or (" -> " not in play[0] and " → " not in play[0]):
+                bad.append("%s: question %s" % (typ, q))
+                break
+            if "mode)" in play[0] or not any("mode)" in x for x in a):
+                bad.append("%s: the mode number: %s / %s" % (typ, q, a))
+                break
+            if len(q) != len(a) or [len(x) for x in q if x.startswith("Play")] != [len(x) for x in a if x.startswith("Play")]:
+                bad.append("%s: question and answer lines differ: %s / %s" % (typ, q, a))
+                break
+            name = plain(str(c.answer[0])) if c.answer else ""
+            if not name or not name.split()[0][0] in "ABCDEFG":
+                bad.append("%s: the answer doesn't start with the mode's name: %r" % (typ, name))
+                break
+    return bad
+
+
+@check("trainer spelling drills")
+def _spelling(args):
+    """Dec 22: Spelling L1 (intervals both ways) and L2 (chords), after Review and Mix
+    on the menu so no number moves. Every note spelled by its letters (E up a minor
+    6th is C), no double sharps or flats in the interval drill."""
+    ft, _ = trainer()
+    bad = []
+    plain = lambda lines: ft.ANSI_RE.sub("", " / ".join(str(x) for x in lines))
+    D = [x for x in ft.load_drills() if x.name.startswith("Spelling ")]
+    if [x.get("type") for x in D] != ["spell_intervals", "spell_chords"]:
+        return ["the drills file's Spelling drills: %s" % [x.name for x in D]]
+    for P, sizes in ((D[0], {"both ways": 144, "which note": 144, "which interval": 144}),
+                     (D[1], {"7th chords": 96, "triads": 48, "triads and 7th chords": 144})):
+        for pick, n in sizes.items():
+            items = ft.GENERATORS[P.get("type")](ft.random.Random(1), P.variant(pick), {})
+            if len(items) != n:
+                bad.append("%s (%s): %d cards, want %d" % (P.name, pick, len(items), n))
+            if P.get("type") == "spell_intervals":
+                for spec, _ in items:
+                    t = ft.spell(ft.parse_note(spec["root"]), spec["ivl"])
+                    if abs(t.acc) > 1 or abs(ft.parse_note(spec["root"]).acc) > 1:
+                        bad.append("double sharp or flat: %s" % spec)
+                        break
+                asks = set(s["ask"] for s, _ in items)
+                if asks != ({"note", "interval"} if pick == "both ways" else {pick.split()[1]}):
+                    bad.append("%s: asks %s" % (pick, asks))
+    for spec, q, a in (({"t": "ivl", "root": "E", "ivl": "b6", "ask": "note"}, "E up a minor 6th:  which note?", "C "),
+                       ({"t": "ivl", "root": "E", "ivl": "b6", "ask": "interval"}, "E up to C:  which interval?", "minor 6th"),
+                       ({"t": "ivl", "root": "E", "ivl": "#4", "ask": "note"}, "E up an augmented 4th", "A# "),
+                       ({"t": "ivl", "root": "E", "ivl": "b5", "ask": "note"}, "E up a diminished 5th", "Bb "),
+                       ({"t": "spell", "root": "F#", "q": "maj7"}, "F#maj7:  which notes?", "F# A# C# E#"),
+                       ({"t": "spell", "root": "C", "q": "dim7"}, "Cdim7", "C Eb Gb Bbb"),
+                       ({"t": "spell", "root": "C", "q": ""}, "C major:  which notes?", "C E G")):
+        c = ft.build_card(spec)
+        got_q, got_a = plain(c.prompt), " ".join(plain(c.answer).split())
+        if q not in got_q:
+            bad.append("%s: question %r" % (spec, got_q))
+        if a.strip() not in got_a:
+            bad.append("%s: answer %r (want %r)" % (spec, got_a[:90], a))
+        if ft.needs_guitar(spec):
+            bad.append("%s asks for a guitar" % spec["t"])
+    listed = ft.menu_listed([x for x in ft.load_drills() if ft.drill_active(x)])
+    names = [getattr(x, "name", "") for x in listed]
+    r, m = listed.index(ft.REVIEW_ITEM), listed.index(ft.MIX_ITEM)
+    sp = [i for i, x in enumerate(names) if x.startswith("Spelling ")]
+    if m != r + 1 or sp != [m + 1, m + 2] or len(listed) != m + 3:
+        bad.append("menu: Review %d, Mix %d, Spelling %s of %d" % (r + 1, m + 1, [i + 1 for i in sp], len(listed)))
+    return bad
+
+
+@check("trainer keys off the row over the space bar")
+def _bottom_row(args):
+    """Dec 22: no key on the row over the space bar (z x c v b n m , . /) in a drill's
+    keys, its metronome's, or the help for them: a slip off [space] does nothing.
+    Missed is [k], boxes [d], the metronome [Tab], blue notes, 7ths, cross-train and
+    timing under [o] settings."""
+    ft, _ = trainer()
+    bad = []
+    row = set("zxcvbnm,./")
+    for name, keys, _, _ in ft.DRILL_KEYS:
+        for k in re.findall(r"\[([^\]]+)\]", keys):
+            if k.lower() in row:
+                bad.append("%s: [%s]" % (name, k))
+    for k in ft.METRO_KEYS:
+        if len(k) == 1 and k.lower() in row:
+            bad.append("metronome: %r" % k)
+    shown = dict((n, k) for n, k, _, _ in ft.DRILL_KEYS)
+    for name, want in (("missed it", "[k]"), ("boxes", "[d]"), ("settings", "[o]")):
+        if want not in shown.get(name, ""):
+            bad.append("%s is %r, want %s" % (name, shown.get(name), want))
     return bad
 
 
