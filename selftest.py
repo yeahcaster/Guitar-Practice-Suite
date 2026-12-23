@@ -1123,6 +1123,13 @@ def _bottom_row(args):
     for k, mk in ft.EXPLORE_METRO.items():        # Explore's Ctrl+b and Ctrl+t reach the metronome
         if ft.METRO.key(mk) is None and mk not in ("t",):
             bad.append("Explore's %r gives the metronome %r, which it doesn't take" % (k, mk))
+    src = open(ft.__file__, encoding="utf-8").read()   # every key the code sends the metronome
+    for lit in set(re.findall(r'(?:metro_key|METRO\.key)\("((?:[^"\\]|\\.)+)"\)', src)):
+        k = lit.encode().decode("unicode_escape")
+        if ft.METRO.key(k) is None:
+            bad.append("the code sends the metronome %r, which it doesn't take" % lit)
+        if ft.METRO.running():
+            ft.METRO.key("\t")
     if ft.METRO.running():
         ft.METRO.key("\t")
     shown = dict((n, k) for n, k, _, _ in ft.DRILL_KEYS)
