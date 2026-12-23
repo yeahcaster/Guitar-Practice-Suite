@@ -70,11 +70,12 @@ from __future__ import print_function
 import json
 import os
 import signal
+import shutil
 import subprocess
 import sys
 import time
 
-VERSION = "1.10"
+VERSION = "1.11"
 QUIT_ALL_CODE = 20      # a program that ends with this code (Q) closes the launcher too
 SUITE_NAME = "Guitar Practice Suite"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -641,7 +642,17 @@ def pick(programs, single_keys, ch=None):
 def run_program(program):
     """Start the program in its own folder and wait for it to finish."""
     clear_screen()
-    if program.script.lower().endswith((".py", ".pyw")):
+    if sys.stdout.isatty():                      # so a blank window while it loads doesn't look
+        width = shutil.get_terminal_size((80, 24)).columns   # like a crash: the program's first
+        line = "Opening %s..." % program.name    # screen takes its place
+        print("\n" * 3 + " " * max(0, (width - len(line)) // 2) + line, flush=True)
+    name = os.path.splitext(program.script)[0]
+    if program.script.lower().endswith(".py") and name.isidentifier() and \
+            os.path.isfile(os.path.join(program.folder, program.script)):
+        # as a module (python -m), so Python keeps its compiled copy in __pycache__ and
+        # doesn't read the whole file again every start (Dec 22: about 0.3 s for the trainer)
+        command = [sys.executable, "-m", name] + program.args
+    elif program.script.lower().endswith((".py", ".pyw")):
         command = [sys.executable, program.script] + program.args
     else:
         command = [program.script] + program.args

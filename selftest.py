@@ -143,7 +143,8 @@ def fuzz(rng, pool, n):
 
 
 TRAINER_KEYS = (["\r"] * 8 + [" "] * 6 + list("pancrseufimq+-<>gtkb;'0123456789hvlowxyd?") +
-                ["\x7f", "\x1b", "UP", "DOWN", "LEFT", "RIGHT", "PGUP", "PGDN", "F12"])
+                ["\x7f", "\x1b", "UP", "DOWN", "LEFT", "RIGHT", "PGUP", "PGDN", "F12", "\t", "TAB", "DEL",
+                 "k", "k", "o", "d"])   # (Dec 22: missed [k], settings [o], boxes [d], the metronome [Tab])
 TRAINER_COMMANDS = ["Cmaj7", "G dorian", "Abm7b5 root 4", "C7#5 root 6", "D melodic minor", "F#m(maj7)",
                     "Bb lydian dominant", "E harmonic minor 3nps", "xyz", "Cmaj7 root 9", "today", "Am7",
                     "C major pentatonic", "Eb blues", "Gdim7 root 2"]
@@ -1021,11 +1022,13 @@ def _shuffle_on_off(args):
     return bad
 
 
-@check("trainer mode cards: the key and the mode on one line")
+@check("trainer mode cards: the key, the mode stacked under it")
 def _mode_line(args):
-    """Dec 22: Play: B major → Phrygian on one line; which mode it is, (3rd mode), only
-    with the answer, its room kept on the question; the mode's root is the answer's
-    name. The Shape line stays on a 3NPS card's answer."""
+    """Dec 22: '  Key: Bb harmonic minor' over '     → [  ] Phrygian Dominant', the arrow
+    where the colon goes and the mode lined up with the key, so both read in one place.
+    The root is a blank that fills in with the answer (→ F  Phrygian Dominant), and the
+    answer doesn't name it again. Which mode it is, (5th mode), only with the answer, its
+    room kept, unless mode_number is on ([o] [n]). The Shape line stays on 3NPS answers."""
     ft, _ = trainer()
     bad = []
     plain = lambda x: ft.ANSI_RE.sub("", x)
@@ -1037,19 +1040,35 @@ def _mode_line(args):
                 continue
             c = ft.build_card(spec)
             q, a = [plain(x) for x in c.prompt], [plain(x) for x in c.prompt_revealed or []]
-            play = [x for x in q if x.startswith("Play: ")]
-            if any(x.startswith("Key: ") for x in q) or len(play) != 1 or (" -> " not in play[0] and " → " not in play[0]):
+            keys = [i for i, x in enumerate(q) if x.startswith("Key: ")]
+            arrows = [i for i, x in enumerate(q) if x.split(" ")[0] in ft.ARROW_LABELS]
+            if len(keys) != 1 or arrows != [keys[0] + 1] or any(x.startswith("Play: ") for x in q):
                 bad.append("%s: question %s" % (typ, q))
                 break
-            if "mode)" in play[0] or not any("mode)" in x for x in a):
-                bad.append("%s: the mode number: %s / %s" % (typ, q, a))
+            if "mode)" in q[arrows[0]] or "mode)" not in a[arrows[0]] or len(q[arrows[0]]) != len(a[arrows[0]]):
+                bad.append("%s: the mode number: %r / %r" % (typ, q[arrows[0]], a[arrows[0]]))
                 break
-            if len(q) != len(a) or [len(x) for x in q if x.startswith("Play")] != [len(x) for x in a if x.startswith("Play")]:
+            if len(q) != len(a):
                 bad.append("%s: question and answer lines differ: %s / %s" % (typ, q, a))
                 break
-            name = plain(str(c.answer[0])) if c.answer else ""
-            if not name or not name.split()[0][0] in "ABCDEFG":
-                bad.append("%s: the answer doesn't start with the mode's name: %r" % (typ, name))
+            lines = [plain(x) for x in ft.prompt_lines(c.prompt)]
+            kl, al = lines[keys[0]], lines[arrows[0]]
+            if kl.index(":") != al.index(al.split()[0]) + len(al.split()[0]) - 1 or \
+                    kl.index(":") + 2 != len(al) - len(al.lstrip()) + len(al.split()[0]) + 1:
+                bad.append("%s: the arrow isn't under the colon, the mode under the key: %r / %r" % (typ, kl, al))
+                break
+            ans = a[arrows[0]].split()
+            if len(ans) < 3 or ans[1][0] not in "ABCDEFG" or q[arrows[0]].split()[1][0] in "ABCDEFG":
+                bad.append("%s: the root isn't a blank that fills in: %r / %r" % (typ, q[arrows[0]], a[arrows[0]]))
+                break
+            if c.answer and plain(str(c.answer[0])).strip().startswith(ans[1] + " "):
+                bad.append("%s: the answer says the mode's name again: %r" % (typ, plain(str(c.answer[0]))))
+                break
+            ft.SETTINGS["mode_number"] = True           # [o] [n]: the mode number on the card too
+            on = [plain(x) for x in ft.build_card(spec).prompt]
+            ft.SETTINGS["mode_number"] = False
+            if "mode)" not in on[arrows[0]] or len(on[arrows[0]]) != len(q[arrows[0]]):
+                bad.append("%s: mode_number on: %r" % (typ, on[arrows[0]]))
                 break
     return bad
 
@@ -1284,13 +1303,12 @@ def _data(args):
 @check("trainer sessions on random keys", quick=False)
 def _trainer_flows(args):
     ft, _ = trainer(args.data)
-    listed = ft.menu_order([P for P in ft.load_drills() if ft.drill_active(P)])
-    total = len(listed) + 2                      # and Review, Mix
-    flows = []
+    listed = ft.menu_listed([P for P in ft.load_drills() if ft.drill_active(P)])   # the menu's numbers,
+    flows = []                                   # Review and Mix included
     base = args.seed * 1000                      # --seed: another set of keys
-    for n in range(1, total + 1):
+    for n, P in enumerate(listed, 1):
         flows.append(("drill:%d" % n, base + n))
-        if n <= len(listed) and listed[n - 1].get("type") != "changes":
+        if P not in (ft.REVIEW_ITEM, ft.MIX_ITEM) and P.get("type") != "changes":
             flows.append(("study:%d" % n, base + n + 100))
     for i, s in enumerate("cehtom"):
         flows += [("screen:" + s, base + 200 + i), ("screen:" + s, base + 300 + i)]
