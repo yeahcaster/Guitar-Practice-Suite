@@ -1075,8 +1075,8 @@ def _mode_line(args):
 
 @check("trainer spelling drills")
 def _spelling(args):
-    """Dec 22: Spelling L1 (intervals both ways) and L2 (chords), after Review and Mix
-    on the menu so no number moves. Every note spelled by its letters (E up a minor
+    """Dec 22: Spelling L1 (intervals both ways) and L2 (chords), the last drills before
+    Review and Mix (in a row of their own under the columns, numbered last). Every note spelled by its letters (E up a minor
     6th is C), no double sharps or flats in the interval drill."""
     ft, _ = trainer()
     bad = []
@@ -1118,8 +1118,9 @@ def _spelling(args):
     names = [getattr(x, "name", "") for x in listed]
     r, m = listed.index(ft.REVIEW_ITEM), listed.index(ft.MIX_ITEM)
     sp = [i for i, x in enumerate(names) if x.startswith("Spelling ")]
-    if m != r + 1 or sp != [m + 1, m + 2] or len(listed) != m + 3:
-        bad.append("menu: Review %d, Mix %d, Spelling %s of %d" % (r + 1, m + 1, [i + 1 for i in sp], len(listed)))
+    if (r, m) != (len(listed) - 2, len(listed) - 1) or sp != [r - 2, r - 1]:   # Review and Mix last, in
+        bad.append("menu: Review %d, Mix %d, Spelling %s of %d" % (    # their own row (Dec 22)
+            r + 1, m + 1, [i + 1 for i in sp], len(listed)))
     return bad
 
 
