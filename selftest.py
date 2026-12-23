@@ -1120,6 +1120,11 @@ def _bottom_row(args):
     for k in ft.METRO_KEYS:
         if len(k) == 1 and k.lower() in row:
             bad.append("metronome: %r" % k)
+    for k, mk in ft.EXPLORE_METRO.items():        # Explore's Ctrl+b and Ctrl+t reach the metronome
+        if ft.METRO.key(mk) is None and mk not in ("t",):
+            bad.append("Explore's %r gives the metronome %r, which it doesn't take" % (k, mk))
+    if ft.METRO.running():
+        ft.METRO.key("\t")
     shown = dict((n, k) for n, k, _, _ in ft.DRILL_KEYS)
     for name, want in (("missed it", "[k]"), ("boxes", "[d]"), ("settings", "[o]")):
         if want not in shown.get(name, ""):
