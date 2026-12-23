@@ -938,7 +938,7 @@ def _ksig_key_first(args):
 
 @check("trainer shuffle harmonic")
 def _harmonic(args):
-    """Shuffle harmonic (Dec 22): drill 12's cards, each once, in an order where each
+    """Shuffle harmonic (Dec 22): drill 16's cards, each once, in an order where each
     chord shares a key with the one before (or resolves to it: V7 to i, vii° to I),
     mostly down a 5th; offered only where each card is one chord; it counts as shuffled
     for ranks; and the words over the card say how the chord follows the last one."""
@@ -947,7 +947,7 @@ def _harmonic(args):
     P = [x for x in ft.load_drills() if x.name.startswith("Arpeggios L1 ")][0]
     items = ft.GENERATORS["arpeggio_shapes"](ft.random.Random(1), P, {})
     if "harmonic" not in ft.shuffle_choices("arpeggio_shapes", items):
-        bad.append("drill 12 has no shuffle harmonic: %s" % (ft.shuffle_choices("arpeggio_shapes", items),))
+        bad.append("drill 16 has no shuffle harmonic: %s" % (ft.shuffle_choices("arpeggio_shapes", items),))
     M = [x for x in ft.load_drills() if x.get("type") == "mode_from_key"][0]
     mitems = ft.GENERATORS["mode_from_key"](ft.random.Random(1), M, {})
     if "harmonic" in ft.shuffle_choices("mode_from_key", mitems):
@@ -1122,6 +1122,147 @@ def _spelling(args):
     if (r, m) != (len(listed) - 2, len(listed) - 1) or sp != [r - 2, r - 1]:   # Review and Mix last, in
         bad.append("menu: Review %d, Mix %d, Spelling %s of %d" % (    # their own row (Dec 22)
             r + 1, m + 1, [i + 1 for i in sp], len(listed)))
+    return bad
+
+
+@check("trainer harmonic minor: Brandon D'Eon's drills")
+def _brandon(args):
+    """Dec 22: 4 drills from Brandon D'Eon's harmonic minor masterclass. 3NPS (his level
+    5): each key's modes along one string in neck order, the lowest with no open string
+    up to the octave, or from the highest that fits the neck down; From Other Strings
+    (level 6): 12 keys on the A and B strings, then 12 on the D and G; Which Mode Is Here
+    (level 7): 7 positions a key; the Chain Exercise (level 8): no countdown, and its
+    longest go from the history. And the intervals: a scale's steps, a chord's
+    intervals from its root, the steps on each string of a 3NPS shape."""
+    ft, _ = trainer()
+    bad = []
+    plain = lambda x: ft.ANSI_RE.sub("", str(x))
+    D = dict((x.name, x) for x in ft.load_drills())
+    want = ("Harmonic Minor L3 - 3NPS", "Harmonic Minor L4 - 3NPS From Other Strings",
+            "Harmonic Minor L5 - Which Mode Is Here", "Harmonic Minor L6 - Chain Exercise")
+    missing = [w for w in want if w not in D]
+    if missing:
+        return ["not in the drills file: %s" % missing]
+    keep = ft.SETTINGS["max_fret"]
+    try:
+        for mf in (20, 21, 22, 24):
+            ft.SETTINGS["max_fret"] = mf
+            for fam in ("harmonic_minor", "major"):
+                for pc in range(12):
+                    key = ft.key_note(pc, fam)
+                    tones = ft.scale_notes(key, ft.FAMILY[fam])
+                    for ss in range(1, 7):
+                        for down in (False, True):
+                            run = ft.nps_chain(key, fam, ss, down, mf)
+                            frets = [f for _, f in run]
+                            if len(run) not in (7, 8) or len(set(m for m, _ in run)) != 7:
+                                bad.append("%s %s from string %d %s, %d frets: %s" % (key, fam, ss, down, mf, run))
+                                continue
+                            if frets != sorted(frets, reverse=down) or abs(frets[-1] - frets[0]) > 12:
+                                bad.append("%s %s string %d: not in neck order %s" % (key, fam, ss, frets))
+                            if len(run) == 8 and (run[7][0] != run[0][0] or abs(frets[7] - frets[0]) != 12):
+                                bad.append("%s %s string %d: the 8th isn't the octave %s" % (key, fam, ss, run))
+                            for m, f in run:
+                                placed = ft.nps_pattern(tones, ft.FAMILY[fam][m], 3, start_string=ss, down=down, start_fret=f)
+                                fs = [x[1] for x in placed]
+                                if min(fs) < 1 or max(fs) > mf or len(placed) != 3 * (ss if not down else 7 - ss):
+                                    bad.append("%s mode %d at %d off the neck or short: %s" % (key, m + 1, f, fs))
+                            # nothing lower (or, down, higher) on that string fits
+                            if not down and frets[0] > 1:
+                                for f in range(1, frets[0]):
+                                    for m in range(7):
+                                        if (ft.OPEN_MIDI[ss] + f) % 12 == tones[m][1].pc:
+                                            fs = [x[1] for x in ft.nps_pattern(tones, ft.FAMILY[fam][m], 3, start_string=ss, start_fret=f)]
+                                            if min(fs) >= 1 and max(fs) <= mf:
+                                                bad.append("%s string %d: %d fits lower than %d" % (key, ss, f, frets[0]))
+        ft.SETTINGS["max_fret"] = 22
+        for name, keys, plan in ((want[0], 12, [(6, "up"), (1, "down")]),
+                                 (want[1], 24, [(5, "up"), (2, "down"), (4, "up"), (3, "down")])):
+            P = D[name]
+            items = ft.GENERATORS[P.get("type")](ft.random.Random(2), P, {})
+            if len(items) != keys * 8:
+                bad.append("%s: %d cards" % (name, len(items)))
+            for spec, sub in items:
+                if spec.get("view") != "3nps" or spec.get("rel") != "from":
+                    bad.append("%s: %s" % (name, spec))
+                    break
+                kn = int(sub.split()[1]) - 1
+                if (spec["ss"], spec["dir"]) != plan[(kn // 12) * 2 + kn % 2]:
+                    bad.append("%s key %d: string %s %s" % (name, kn + 1, spec["ss"], spec["dir"]))
+                    break
+            if ft.shuffle_choices(P.get("type"), items) != ("off", "all"):
+                bad.append("%s shuffle: %s" % (name, ft.shuffle_choices(P.get("type"), items)))
+            c = ft.build_card(items[0][0])
+            if ("%s string" % ft.ORD[plan[0][0]]) not in plain(c.prompt[0]):
+                bad.append("%s: %r" % (name, plain(c.prompt[0])))
+            if not any((x.get("start") for x in c.diagrams[0].marks.values())):
+                bad.append("%s: the start note isn't marked" % name)
+        # A harmonic minor from the A string: B Locrian nat6 at the 2nd fret, the notes of
+        # F Lydian #2 from the low E without its low E
+        c = ft.build_card({"t": "scale", "key": "A", "family": "harmonic_minor", "mode": 2, "rel": "from",
+                           "view": "3nps", "ss": 5, "dir": "up", "fret": 2})
+        txt = " / ".join(plain(x) for x in c.answer)
+        for w in ("Each string: H W | H 1\u00bd | W H | W H | H W",
+                  "Same notes as F Lydian #2 from the low E, minus its 6th string"):
+            if w not in txt:
+                bad.append("A harmonic minor's B Locrian nat6 from the A string: no %r in %r" % (w, txt[-160:]))
+        P = D[want[2]]
+        items = ft.GENERATORS[P.get("type")](ft.random.Random(4), P, {})
+        if len(items) != 84 or len(set(s["key"] for s, _ in items)) != 12:
+            bad.append("Which Mode Is Here: %d cards" % len(items))
+        for i in range(0, 84, 7):
+            if sorted(s["mode"] for s, _ in items[i:i + 7]) != list(range(1, 8)):
+                bad.append("Which Mode Is Here: a key without its 7 modes %s" % items[i:i + 7])
+        for spec, _ in items[:14]:
+            key = ft.parse_note(spec["key"])
+            root = ft.scale_notes(key, ft.FAMILY["harmonic_minor"])[spec["mode"] - 1][1]
+            c = ft.build_card(spec)
+            asked, told = plain(c.prompt[-1]), plain(c.prompt_revealed[-1])
+            if (ft.OPEN_MIDI[6] + spec["fret"]) % 12 != root.pc or "which mode?" not in asked or \
+                    ft.FAMILY_MODES["harmonic_minor"][spec["mode"] - 1] not in told or str(root) not in told:
+                bad.append("Which Mode Is Here %s: %r -> %r" % (spec, asked, told))
+            if getattr(c, "modenum_ok", True):
+                bad.append("Which Mode Is Here: the mode number setting would give the answer away")
+        P = D[want[3]]
+        if "chain" not in ft.NOT_DEALT or "chain_exercise" not in ft.NOT_DEALT_DRILLS:
+            bad.append("Review and Mix would deal Chain Exercise cards")
+        if P.get("think") != "off":
+            bad.append("the Chain Exercise has a countdown: think = %s" % P.get("think"))
+        items = ft.GENERATORS[P.get("type")](ft.random.Random(4), P, {})
+        if len(items) != 12 or len(set(s["key"] for s, _ in items)) != 12:
+            bad.append("Chain Exercise: %d cards" % len(items))
+        c = ft.build_card(items[0][0])
+        rows = [{"card": c.desc, "seconds": "95.2"}, {"card": c.desc, "seconds": "181.0"}, {"card": "x", "seconds": "999"}]
+        real = ft.read_history
+        ft.read_history = lambda: rows
+        try:
+            again = ft.build_card(items[0][0])
+        finally:
+            ft.read_history = real
+        if "before now: 3:01" not in " ".join(plain(x) for x in again.answer):
+            bad.append("Chain Exercise longest: %r" % [plain(x) for x in again.answer][-2:])
+    finally:
+        ft.SETTINGS["max_fret"] = keep
+    # the intervals
+    for root, toks, steps in (("C", ft.MAJOR, "W W H W W W H"),
+                              ("A", ft.FAMILY["harmonic_minor"], "W H W W H 1\u00bd H"),
+                              ("A", ft.SCALES["minor pentatonic"], "1\u00bd W W 1\u00bd W")):
+        st = ft.answer_stack("x", ft.scale_notes(ft.parse_note(root), toks))
+        got = " ".join(plain(st[-1]).split())
+        if got != steps:
+            bad.append("%s steps: %r, want %r" % (root, got, steps))
+        cells = plain(st[2])                     # each step sits between its two notes
+        if len(plain(st[-1]).rstrip()) > len(cells.rstrip()) + 4:
+            bad.append("%s steps run past the notes: %r / %r" % (root, plain(st[-1]), cells))
+    for q, ivl, thirds in (("maj7", "major 3rd, perfect 5th, major 7th", "major, minor, major"),
+                           ("m7b5", "minor 3rd, diminished 5th, minor 7th", "minor, minor, major"),
+                           ("dim7", "minor 3rd, diminished 5th, diminished 7th", "minor, minor, minor"),
+                           ("m9", "minor 3rd, perfect 5th, minor 7th, major 9th", None),
+                           ("", "major 3rd, perfect 5th", "major, minor")):
+        txt = " / ".join(plain(x) for x in ft.answer_stack("x", ft.chord_notes(ft.parse_note("C"), q)))
+        if "Intervals: " + ivl not in txt or (thirds and "In 3rds: " + thirds not in txt) or \
+                (not thirds and "In 3rds" in txt):
+            bad.append("C%s: %r" % (q, txt))
     return bad
 
 
