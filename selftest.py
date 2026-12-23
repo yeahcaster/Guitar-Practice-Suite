@@ -906,6 +906,87 @@ def _menu_rank(args):
     return bad
 
 
+@check("trainer key signatures, key first")
+def _ksig_key_first(args):
+    """Drill 1's key first versions (Dec 22): a key, and you say its sharps or flats.
+    Major or minor is 15 cards, both 30; Eb major and C minor are 3 flats."""
+    ft, _ = trainer()
+    bad = []
+    P = [x for x in ft.load_drills() if x.name.startswith("Keys L1 ")][0]
+    for pick, n in (("major key first", 15), ("minor key first", 15), ("both key first", 30), ("both", 15)):
+        if pick not in P.choices():
+            bad.append("no %s version" % pick)
+            continue
+        items = ft.gen_key_signatures(ft.random.Random(1), P.variant(pick), {})
+        if len(items) != n:
+            bad.append("%s: %d cards (want %d)" % (pick, len(items), n))
+    plain = lambda lines: ft.ANSI_RE.sub("", " / ".join(lines))
+    for spec, want_q, want_a in (({"n": 3, "acc": "b", "ask": "major", "from": "key"}, "Eb major", "3 flats:  Bb Eb Ab"),
+                                 ({"n": 3, "acc": "b", "ask": "minor", "from": "key"}, "C minor", "3 flats:  Bb Eb Ab"),
+                                 ({"n": 4, "acc": "#", "ask": "major", "from": "key"}, "E major", "4 sharps:  F# C# G# D#"),
+                                 ({"n": 0, "acc": "#", "ask": "minor", "from": "key"}, "A minor", "No sharps or flats")):
+        c = ft.card_ksig(spec)
+        if want_q not in plain(c.prompt) or "how many sharps or flats" not in plain(c.prompt):
+            bad.append("%s: question %r" % (want_q, plain(c.prompt)))
+        if not plain(c.answer).startswith(want_a):
+            bad.append("%s: answer %r (want %r first)" % (want_q, plain(c.answer)[:60], want_a))
+    if ft.pick_name("both key first") != "major and minor, key first":
+        bad.append("pick_name: %r" % ft.pick_name("both key first"))
+    return bad
+
+
+@check("trainer shuffle harmonic")
+def _harmonic(args):
+    """Shuffle harmonic (Dec 22): drill 12's cards, each once, in an order where each
+    chord shares a key with the one before (or resolves to it: V7 to i, vii° to I),
+    mostly down a 5th; offered only where each card is one chord; it counts as shuffled
+    for ranks; and the words over the card say how the chord follows the last one."""
+    ft, _ = trainer()
+    bad = []
+    P = [x for x in ft.load_drills() if x.name.startswith("Arpeggios L1 ")][0]
+    items = ft.GENERATORS["arpeggio_shapes"](ft.random.Random(1), P, {})
+    if "harmonic" not in ft.shuffle_choices("arpeggio_shapes", items):
+        bad.append("drill 12 has no shuffle harmonic: %s" % (ft.shuffle_choices("arpeggio_shapes", items),))
+    M = [x for x in ft.load_drills() if x.get("type") == "mode_from_key"][0]
+    mitems = ft.GENERATORS["mode_from_key"](ft.random.Random(1), M, {})
+    if "harmonic" in ft.shuffle_choices("mode_from_key", mitems):
+        bad.append("a mode drill has shuffle harmonic")
+    if ft.next_shuffle(("off", "mix", "all", "harmonic"), "all") != "harmonic" or \
+            ft.next_shuffle(("off", "mix", "all", "harmonic"), "harmonic") != "off":
+        bad.append("[s] doesn't go all, harmonic, off")
+    related = moves = down5 = 0
+    for seed in (1, 2, 3):
+        order = ft.reorder(list(range(len(items))), items, "harmonic", None, ft.random.Random(seed))
+        if sorted(order) != list(range(len(items))):
+            bad.append("seed %d: not every card once" % seed)
+            continue
+        ch = [ft.harmony_chord(items[i][0]) for i in order]
+        for a, b in zip(ch, ch[1:]):
+            related += ft.harmony_related(a, b)
+            down5 += (b[0] - a[0]) % 12 == 5
+            moves += 1
+    if moves and related < 0.98 * moves:
+        bad.append("only %d of %d chords go with the one before" % (related, moves))
+    if moves and down5 < 0.15 * moves:
+        bad.append("down a 5th only %d of %d" % (down5, moves))
+    first = ft.reorder(list(range(1, len(items))), items, "harmonic", None, ft.random.Random(4), after=0)
+    if not ft.harmony_related(ft.harmony_chord(items[0][0]), ft.harmony_chord(items[first[0]][0])):
+        bad.append("[s] mid-drill: the next card doesn't go with the one on screen")
+    sp = lambda r, q: {"root": r, "q": q}
+    for a, b, want in ((sp("D", "m7"), sp("G", "7"), "in C major: ii to V"),
+                       (sp("G", "7"), sp("C", "m7"), "in C minor: V to i"),
+                       (sp("B", "dim7"), sp("C", "maj7"), "in C major: vii\u00b0 to I"),
+                       (sp("D", "m7b5"), sp("G", "7"), "in C harmonic minor: ii\u00f8 to V")):
+        got = ft.harmony_note(a, b)[0]
+        if got != want:
+            bad.append("%s%s to %s%s: %r (want %r)" % (a["root"], a["q"], b["root"], b["q"], got, want))
+    rows = [{"result": "ok", "drill": "X", "when": "2026-12-22 10:00:00", "shuffle": "harmonic", "seconds": "3"}]
+    day = ft.drill_days(rows).get("X", {}).get("2026-12-22")
+    if not day or day[3] != 1:
+        bad.append("a harmonic card doesn't count as shuffled for the rank: %s" % (day,))
+    return bad
+
+
 @check("trainer clears recent history")
 def _clear_recent(args):
     """[x] in Stats: the rows that ended in the last 1, 2, 3 or 24 hours (never more)
