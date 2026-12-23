@@ -1024,8 +1024,9 @@ def _shuffle_on_off(args):
 
 @check("trainer mode cards: the key, the mode stacked under it")
 def _mode_line(args):
-    """Dec 22: '  Key: Bb harmonic minor' over '     → [  ] Phrygian Dominant', the arrow
-    where the colon goes and the mode lined up with the key, so both read in one place.
+    """Dec 22: '  Key: Bb harmonic minor' over '  → [  ] Phrygian Dominant', the mode's
+    name right under the key's (the arrow and the root's slot to its left), so both read
+    in one place.
     The root is a blank that fills in with the answer (→ F  Phrygian Dominant), and the
     answer doesn't name it again. Which mode it is, (5th mode), only with the answer, its
     room kept, unless mode_number is on ([o] [n]). The Shape line stays on 3NPS answers."""
@@ -1053,9 +1054,9 @@ def _mode_line(args):
                 break
             lines = [plain(x) for x in ft.prompt_lines(c.prompt)]
             kl, al = lines[keys[0]], lines[arrows[0]]
-            if kl.index(":") != al.index(al.split()[0]) + len(al.split()[0]) - 1 or \
-                    kl.index(":") + 2 != len(al) - len(al.lstrip()) + len(al.split()[0]) + 1:
-                bad.append("%s: the arrow isn't under the colon, the mode under the key: %r / %r" % (typ, kl, al))
+            arrow = al.split()[0]
+            if kl.index(":") + 2 != al.index(arrow) + len(arrow) + 1 + 3:   # the mode's name right under
+                bad.append("%s: the mode isn't under the key's name: %r / %r" % (typ, kl, al))   # the key's
                 break
             ans = a[arrows[0]].split()
             if len(ans) < 3 or ans[1][0] not in "ABCDEFG" or q[arrows[0]].split()[1][0] in "ABCDEFG":
