@@ -372,9 +372,13 @@ def _shapes(args):
                 # the forward position: the root's fret and 4 up (a dim7 the fret behind too, two
                 # notes a string; from the 2nd string too when that fret has a chord tone)
                 behind = any((ft.OPEN_MIDI[s] + r - 1) % 12 in pcs for s in ft.STRINGS)
-                # from the 6th, a major 3rd or 7th: the fret behind too (the 3rd on the 5th string)
-                third_7th = (root.pc + 4) % 12 in pcs or (root.pc + 11) % 12 in pcs
-                lo = r - 1 if q == "dim7" or (rs == 2 and behind) or (rs == 6 and third_7th) else r
+                # from the 6th, a major 3rd: the fret behind too (the 3rd on the 5th string);
+                # from any string, a major 7th (Dec 23): the 7th right behind the root
+                third = (root.pc + 4) % 12 in pcs
+                maj7 = (root.pc + 11) % 12 in pcs
+                lo = r - 1 if q == "dim7" or maj7 or (rs == 2 and behind) or (rs == 6 and third) else r
+                if maj7 and (rs, r - 1) not in d.marks:
+                    bad.append(what + ": no 7th right behind the root")
                 if (d.lo, d.hi) != (lo, r + 4):
                     bad.append(what + ": frets %d-%d, not %d-%d" % (d.lo, d.hi, lo, r + 4))
                 if q == "dim7" and any(sum(1 for (s, f) in d.marks if s == x) != 2 for x in ft.STRINGS):
@@ -385,10 +389,10 @@ def _shapes(args):
                     if m % 12 in pcs and m not in pitches:
                         bad.append(what + ": skips a chord tone")
                         break
-    # the forward and rear positions (Dec 20): Fmaj7 from the 4th string is frets 3-7 (and
-    # 15-19), its rear position frets 0-3 with the open E, A and E; F#7 4-8, rear 0-4
+    # the forward and rear positions (Dec 20): F#7 from the 4th string is frets 4-8, rear
+    # 0-4; Fmaj7 2-7 (Dec 23: its 7th, E, behind the root), its rear with the open E, A, E
     ft.SETTINGS["rear_pattern"] = True
-    for name, root, q, fwd, rear in (("Fmaj7", "F", "maj7", (3, 7), 0), ("F#7", "F#", "7", (4, 8), 0)):
+    for name, root, q, fwd, rear in (("Fmaj7", "F", "maj7", (2, 7), 0), ("F#7", "F#", "7", (4, 8), 0)):
         c = ft.card_arp({"root": root, "q": q, "rs": 4})
         d = min(c.diagrams, key=lambda x: x.lo)
         if d.zone != fwd or d.lo != rear:
