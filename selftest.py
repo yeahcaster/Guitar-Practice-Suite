@@ -1125,6 +1125,60 @@ def _spelling(args):
     return bad
 
 
+@check("trainer menu spacing on any window")
+def _menu_spacing(args):
+    """Dec 23: the menu shares out the rows a window has to spare, most needed first: a
+    row between the day and the drills, then Review further from the keys than from the
+    drills (2 rows under it, 1 over), then a row between the keys and the ranks, the
+    rule under the title, a row under the date. Nothing runs off the top of any window."""
+    ft, _ = trainer(args.data)
+    bad = []
+    plain = lambda x: ft.ANSI_RE.sub("", x)
+    real = (ft.TERM.tty, ft.TERM.width, ft.TERM.height, ft.TERM.redraw, ft.read_choice)
+    shown = {}
+
+    def draw(w, h):
+        ft.TERM.tty, ft.TERM.width, ft.TERM.height = True, (lambda: w), (lambda: h)
+        ft.TERM.redraw = lambda *a, **k: None
+
+        def ask(prompt, *a, **k):
+            print(prompt)
+            raise EOFError
+        ft.read_choice = ask
+        out, keep = io.StringIO(), sys.stdout
+        sys.stdout = out
+        try:
+            ft.main_menu()
+        finally:
+            sys.stdout = keep
+        return [plain(x).rstrip() for x in out.getvalue().split("\n")][:-1]
+    try:
+        for w in (70, 100, 150, 220):
+            for h in range(20, 61, 3):
+                rows = draw(w, h)
+                shown[(w, h)] = rows
+                if len(rows) > h:
+                    bad.append("%dx%d: %d rows, so the top runs off" % (w, h, len(rows)))
+                if "GUITAR FRETBOARD TRAINER" not in rows[0] or "Choose a letter" not in rows[-1]:
+                    bad.append("%dx%d: top %r, bottom %r" % (w, h, rows[0], rows[-1]))
+        rows = draw(150, 35)
+        day = [i for i, x in enumerate(rows) if "Chord of the Day:" in x]
+        rev = [i for i, x in enumerate(rows) if x.strip() == "REVIEW"]
+        keys = [i for i, x in enumerate(rows) if "[c] Daily Practice Plan" in x]
+        if not day or rows[day[0] + 1] != "" or not rows[day[0] + 2].strip():
+            bad.append("150x35: no row between the day and the drills: %r" % rows[:8])
+        if not rev or not keys or rows[rev[0] - 1] != "" or not rows[rev[0] - 2].strip() or \
+                keys[0] - rev[0] != 4 or rows[rev[0] + 2:keys[0]] != ["", ""]:
+            bad.append("150x35: Review isn't 1 row under the drills and 2 over the keys: %r" %
+                       rows[(rev or [20])[0] - 3:(keys or [30])[0] + 1])
+        if ft.menu_gaps(2) != {"top": 1, "review": 1, "keys": 0, "rule": 0, "date": 0} or \
+                set(ft.menu_gaps(99).values()) != {1} or set(ft.menu_gaps(-3).values()) != {0}:
+            bad.append("menu_gaps: %s" % ft.menu_gaps(2))
+    finally:
+        ft.TERM.tty, ft.TERM.width, ft.TERM.height, ft.TERM.redraw, ft.read_choice = real
+    return bad
+
+
 @check("trainer harmonic minor: Brandon D'Eon's drills")
 def _brandon(args):
     """Dec 22: 4 drills from Brandon D'Eon's harmonic minor masterclass. 3NPS (his level
