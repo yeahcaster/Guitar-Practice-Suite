@@ -1125,6 +1125,43 @@ def _spelling(args):
     return bad
 
 
+@check("trainer boards: an empty fret before a shape")
+def _board_pad(args):
+    """Dec 23: a shape that starts on its board's lowest fret gets one empty fret drawn
+    before it (Dm7b5 from the 5th string: frets 4-9, its notes from 5), or the nut when
+    it starts at the 1st fret; the shape itself doesn't change. In a window too narrow
+    for both octaves side by side with it, they go without it rather than on 2 rows."""
+    ft, _ = trainer()
+    bad = []
+    plain = lambda x: ft.ANSI_RE.sub("", x)
+    width = ft.TERM.width
+    try:
+        ft.TERM.width = lambda: 150
+        c = ft.build_card({"t": "arp", "root": "D", "q": "m7b5", "rs": 5})
+        d = c.diagrams[0]
+        rows = [plain(x) for x in ft.render(d)]
+        if (d.lo, d.hi) != (5, 9) or rows[0].split()[:2] != ["4", "5"] or any((s, 4) in d.marks for s in range(1, 7)):
+            bad.append("Dm7b5 from the 5th string: frets %d-%d, drawn from %r" % (d.lo, d.hi, rows[0].split()[:2]))
+        blank = [plain(x) for x in ft.render(d, blank={"frets": True})]
+        if [len(x) for x in blank] != [len(x) for x in rows]:
+            bad.append("the question's board isn't the answer's size")
+        at1 = ft.Diagram(1, 4)
+        at1.add(6, 1, "1", ft.parse_note("F"))
+        if "||" not in plain(ft.render(at1)[1]):
+            bad.append("a shape from the 1st fret: no nut before it: %r" % plain(ft.render(at1)[1]))
+        room = ft.Diagram(4, 9)
+        room.add(6, 5, "1", ft.parse_note("A"))
+        if plain(ft.render(room)[0]).split()[0] != "4":
+            bad.append("a board with room before its shape got another fret: %r" % plain(ft.render(room)[0]))
+        w = max(len(plain(x)) for x in ft.render(d, pad=False))
+        ft.TERM.width = lambda: 2 * w + 10              # both fit side by side only without it
+        if len(ft.render_rows([d, d])) != 1:
+            bad.append("in a %d-column window the two octaves go on 2 rows" % ft.TERM.width())
+    finally:
+        ft.TERM.width = width
+    return bad
+
+
 @check("trainer menu spacing on any window")
 def _menu_spacing(args):
     """Dec 23: the menu shares out the rows a window has to spare, most needed first: a
